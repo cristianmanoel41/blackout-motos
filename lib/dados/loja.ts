@@ -29,6 +29,16 @@ export const LOJA = {
  * `dias` é o que o Google entende (Mo, Tu...); `texto` é o
  * que o cliente lê.
  */
+/*
+ * O ponto da loja no mapa, tirado do próprio perfil do Google
+ * (Places API, 01/12/2026). Vai na ficha para o Google: ajuda a
+ * loja a aparecer em "perto de mim". Mudou de endereço, muda aqui.
+ */
+export const GEO = {
+  latitude: -23.2440608,
+  longitude: -45.8850422,
+};
+
 export const HORARIOS = [
   {
     texto: "Segunda a sexta",

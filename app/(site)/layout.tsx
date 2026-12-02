@@ -23,6 +23,7 @@ import { anoDaMoto, nomeDaMoto } from "@/lib/dados/moto-site";
 import type { MotoBusca } from "@/components/v2/Busca";
 import {
   ENDERECO_COMPLETO,
+  GEO,
   GOOGLE,
   HORARIOS,
   LOJA,
@@ -100,21 +101,54 @@ export const metadata: Metadata = {
  * horário de funcionamento - e pode mostrar "aberto agora"
  * direto no resultado da busca, sem a pessoa entrar no site.
  */
+const ENDERECO_DO_SITE = (
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  "https://blackoutmotos.com.br"
+).replace(/\/+$/, "");
+
 const FICHA_DA_LOJA = {
   "@context": "https://schema.org",
   "@type": "MotorcycleDealer",
+  /*
+   * Identidade fixa da loja: a página de cada moto aponta para
+   * este mesmo "#loja" como vendedor, e o Google entende que é
+   * tudo a mesma empresa.
+   */
+  "@id": `${ENDERECO_DO_SITE}/#loja`,
   name: LOJA.nome,
   /*
    * O endereço do site e a ficha no Google, juntos: é assim
    * que o buscador entende que o site e a loja do mapa são
    * a mesma empresa, e não dois resultados concorrendo.
    */
-  url:
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    "https://blackoutmotos.com.br",
-  image: "/logo-blackout-site.png",
+  url: ENDERECO_DO_SITE,
+  /* Endereço completo: com caminho relativo o Google ignora. */
+  image: `${ENDERECO_DO_SITE}/logo-blackout-site.png`,
+  logo: `${ENDERECO_DO_SITE}/logo-blackout-site.png`,
   priceRange: "$",
-  telephone: LOJA.whatsappExibicao,
+  /* O fixo é o telefone do perfil no Google: os dois batendo
+     reforçam que site e mapa são a mesma loja. */
+  telephone: LOJA.telefoneLink,
+  contactPoint: [
+    {
+      "@type": "ContactPoint",
+      contactType: "sales",
+      telephone: `+${LOJA.whatsapp}`,
+      availableLanguage: "Portuguese",
+    },
+  ],
+  geo: {
+    "@type": "GeoCoordinates",
+    latitude: GEO.latitude,
+    longitude: GEO.longitude,
+  },
+  areaServed: [
+    LOJA.cidade,
+    "Jacareí",
+    "Taubaté",
+    "Caçapava",
+    "Vale do Paraíba",
+  ],
   address: {
     "@type": "PostalAddress",
     streetAddress: LOJA.endereco,

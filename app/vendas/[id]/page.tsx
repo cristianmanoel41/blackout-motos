@@ -16,6 +16,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import ContratoAssinado from "@/components/ContratoAssinado";
 import InformarComprador from "@/components/InformarComprador";
+import PedirAvaliacao from "@/components/PedirAvaliacao";
 import { formatarMoeda } from "@/lib/formatadores/moeda";
 import { OPERADORA_CARTAO } from "@/lib/dados/financeiras";
 import CampoMoeda from "@/components/CampoMoeda";
@@ -1545,12 +1546,19 @@ export default function EditarVendaPage() {
             </p>
           </div>
 
-          <Link
-            href="/vendas/historico"
-            className="rounded-lg border border-zinc-700 px-4 py-2 text-sm font-semibold text-zinc-300 transition hover:border-yellow-500 hover:text-yellow-500"
-          >
-            Voltar ao Histórico
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <PedirAvaliacao
+              cliente={cliente}
+              telefone={telefone}
+            />
+
+            <Link
+              href="/vendas/historico"
+              className="rounded-lg border border-zinc-700 px-4 py-2 text-sm font-semibold text-zinc-300 transition hover:border-yellow-500 hover:text-yellow-500"
+            >
+              Voltar ao Histórico
+            </Link>
+          </div>
         </div>
 
         {mensagem && (

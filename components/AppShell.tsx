@@ -180,6 +180,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const foraDoPainel =
     SITE.includes(pathname) ||
     pathname.startsWith('/estoque/') ||
+    pathname.startsWith('/seminovas/') ||
     pathname.startsWith('/financiamento/') ||
     pathname.startsWith('/novo') ||
     /* A versao 2, em provas. */

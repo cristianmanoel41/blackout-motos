@@ -54,6 +54,7 @@ function ehPaginaDoSite(caminho: string) {
   return (
     PAGINAS_DO_SITE.includes(caminho) ||
     caminho.startsWith('/estoque/') ||
+    caminho.startsWith('/seminovas/') ||
     /* O contrato do cliente abre no dominio da loja. */
     caminho.startsWith('/contrato/') ||
     /* A proposta mora dentro de /financiamento/. */
@@ -310,6 +311,7 @@ export async function middleware(request: NextRequest) {
   const rotaEhPublica =
     SITE.includes(caminho) ||
     caminho.startsWith('/estoque/') ||
+    caminho.startsWith('/seminovas/') ||
     caminho.startsWith('/financiamento/') ||
     /* O cadastro da lista de interesse vem de visitante. */
     caminho === '/api/interesse' ||

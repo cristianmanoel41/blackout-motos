@@ -220,7 +220,11 @@ export default async function MotoPage({
             priceCurrency: "BRL",
             availability: "https://schema.org/InStock",
             url: linkDaFicha(slug),
-            seller: { "@type": "MotorcycleDealer", name: LOJA.nome },
+            seller: {
+              "@type": "MotorcycleDealer",
+              "@id": `${ENDERECO_DO_SITE}/#loja`,
+              name: LOJA.nome,
+            },
           }
         : undefined,
     },

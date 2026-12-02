@@ -32,6 +32,12 @@ export type MotoSite = {
   data_entrada: string | null;
   /* Marcada na ficha para aparecer na capa do site. */
   na_capa?: boolean | null;
+  /*
+   * Última alteração da moto (preço, fotos, ficha). Só vem
+   * depois da migração 0029; até lá o mapa do site usa a
+   * data de entrada.
+   */
+  atualizado_em?: string | null;
 };
 
 export function numero(valor: Numerico) {

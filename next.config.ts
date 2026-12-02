@@ -36,6 +36,8 @@ const nextConfig: NextConfig = {
      */
     "100.91.144.52",
     "100.84.106.81",
+    /* Este PC (desktop-lrd18j0), 01/12/2026. */
+    "100.64.84.62",
   ],
 
   /*

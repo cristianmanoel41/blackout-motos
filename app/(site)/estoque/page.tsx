@@ -5,6 +5,7 @@ import { estoqueDoSite } from "@/lib/dados/estoque-site";
 import EstoqueInterativo from "@/components/v2/EstoqueInterativo";
 import { LOJA } from "@/lib/dados/loja";
 import AvisarNovidades from "@/components/site/AvisarNovidades";
+import AtalhosDeBusca from "@/components/v2/AtalhosDeBusca";
 import { modelosDoEstoque } from "@/lib/dados/moto-site";
 
 /*
@@ -82,6 +83,8 @@ export default async function EstoquePage({
             </Link>
           )}
         </header>
+
+        {!falhou && <AtalhosDeBusca motos={motos} compacto />}
 
         {motos.length === 0 ? (
           /*

@@ -22,6 +22,7 @@ export default function GlobalBackButton() {
     pathname === "/estoque" ||
     pathname === "/encontre-sua-moto" ||
     pathname.startsWith("/estoque/") ||
+    pathname.startsWith("/seminovas/") ||
     pathname === "/financiamento" ||
     pathname.startsWith("/financiamento/") ||
     pathname === "/sobre" ||
