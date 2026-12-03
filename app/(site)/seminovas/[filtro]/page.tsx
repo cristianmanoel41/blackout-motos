@@ -69,6 +69,12 @@ export default async function PaginaDeBuscaPage({
 
   const endereco = `${ENDERECO_DO_SITE}/seminovas/${pagina.slug}`;
 
+  /* O modelo fica dentro da marca no caminho: Estoque > Honda > CG 160. */
+  const daMarca =
+    pagina.grupo === "modelo" && pagina.marca
+      ? paginaPorSlug(motos, pagina.marca)
+      : null;
+
   const dadosEstruturados = [
     {
       "@context": "https://schema.org",
@@ -93,7 +99,10 @@ export default async function PaginaDeBuscaPage({
       itemListElement: [
         { "@type": "ListItem", position: 1, name: "Início", item: `${ENDERECO_DO_SITE}/` },
         { "@type": "ListItem", position: 2, name: "Estoque", item: `${ENDERECO_DO_SITE}/estoque` },
-        { "@type": "ListItem", position: 3, name: pagina.h1, item: endereco },
+        ...(daMarca
+          ? [{ "@type": "ListItem", position: 3, name: daMarca.h1, item: `${ENDERECO_DO_SITE}/seminovas/${daMarca.slug}` }]
+          : []),
+        { "@type": "ListItem", position: daMarca ? 4 : 3, name: pagina.h1, item: endereco },
       ],
     },
   ];
@@ -114,6 +123,14 @@ export default async function PaginaDeBuscaPage({
             Estoque
           </Link>
           <ChevronRight size={13} aria-hidden="true" />
+          {daMarca && (
+            <>
+              <Link href={`/seminovas/${daMarca.slug}`} className="inline-flex min-h-10 items-center font-semibold hover:text-white">
+                {daMarca.rotulo}
+              </Link>
+              <ChevronRight size={13} aria-hidden="true" />
+            </>
+          )}
           <span className="truncate claro">{pagina.rotulo}</span>
         </nav>
 
@@ -130,6 +147,11 @@ export default async function PaginaDeBuscaPage({
         </header>
 
         <AtalhosDeBusca motos={motos} atual={pagina.slug} compacto />
+
+        {/* Na marca e no modelo, a faixa dos modelos daquela marca. */}
+        {pagina.marca && (
+          <AtalhosDeBusca motos={motos} atual={pagina.slug} modelosDa={pagina.marca} />
+        )}
 
         {dela.length === 0 ? (
           <article className="vidro p-10 text-center text-sm suave">

@@ -20,9 +20,16 @@ export default function AtalhosDeBusca({
   motos,
   atual,
   compacto = false,
+  modelosDa,
 }: {
   motos: MotoSite[];
   atual?: string;
+  /*
+   * Só os modelos de uma marca (slug), numa faixa própria: na
+   * página da Honda aparecem CG 160, Bros 160, PCX... Os modelos
+   * ficam fora da faixa geral, que já é comprida.
+   */
+  modelosDa?: string;
   /*
    * Faixa única no topo da lista (pedido de 01/12/2026): no
    * celular arrasta para o lado, e as motos continuam logo
@@ -34,14 +41,23 @@ export default function AtalhosDeBusca({
 
   if (itens.length === 0) return null;
 
-  if (compacto) {
-    const ordenados = ORDEM.flatMap((grupo) =>
-      itens.filter((item) => item.pagina.grupo === grupo)
-    );
+  if (compacto || modelosDa) {
+    const ordenados = modelosDa
+      ? itens.filter(
+          (item) =>
+            item.pagina.grupo === "modelo" && item.pagina.marca === modelosDa
+        )
+      : ORDEM.flatMap((grupo) =>
+          itens.filter((item) => item.pagina.grupo === grupo)
+        );
+
+    if (ordenados.length === 0) return null;
 
     return (
       <nav
-        aria-label="Procure por marca, tipo, cilindrada ou preço"
+        aria-label={
+          modelosDa ? "Procure por modelo" : "Procure por marca, tipo, cilindrada ou preço"
+        }
         className="-mx-4 mb-6 sm:mx-0"
       >
         <ul className="flex gap-2 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden">

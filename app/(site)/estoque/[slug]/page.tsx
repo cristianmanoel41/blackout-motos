@@ -14,7 +14,13 @@ import {
   UserCheck,
   Wallet,
 } from "lucide-react";
-import { motoPorSlug } from "@/lib/dados/estoque-site";
+import { estoqueDoSite, motoPorSlug } from "@/lib/dados/estoque-site";
+import {
+  modeloDaMoto,
+  motoQueSaiu,
+  paginaPorSlug,
+} from "@/lib/dados/paginas-seo";
+import MotoVendida from "@/components/v2/MotoVendida";
 import { galeriaOrdenada } from "@/lib/dados/fotos-site";
 import GaleriaMoto, { type Midia } from "@/components/v2/GaleriaMoto";
 import CardMoto from "@/components/v2/CardMoto";
@@ -48,9 +54,10 @@ import {
  * valor de compra, gastos e dados do antigo dono nem chegam ao
  * servidor - a função do banco não os devolve.
  *
- * Quando a moto é vendida, a função para de responder por ela
- * e o link antigo cai no "não encontrada", em vez de mostrar o
- * que não está mais à venda.
+ * Quando a moto é vendida, a função para de responder por ela.
+ * O link antigo não mostra mais a moto: vira o aviso "já saiu do
+ * estoque" com as parecidas de hoje (MotoVendida), fora do
+ * Google. Endereço que nem parece de moto cai no "não encontrada".
  *
  * A ORDEM DA TELA, NO CELULAR
  *
@@ -71,7 +78,17 @@ export async function generateMetadata({
   const { slug } = await params;
   const achado = await motoPorSlug(slug);
 
-  if (!achado) return { title: "Moto não encontrada" };
+  if (!achado) {
+    const saiu = motoQueSaiu(slug, (await estoqueDoSite()).motos);
+
+    if (!saiu) return { title: "Moto não encontrada" };
+
+    /* Fora do Google: a moto não está mais à venda. */
+    return {
+      title: `${saiu.nome} ${saiu.ano} - não está mais disponível`,
+      robots: { index: false, follow: true },
+    };
+  }
 
   const { moto, estoque } = achado;
 
@@ -140,7 +157,14 @@ export default async function MotoPage({
   const { slug } = await params;
   const achado = await motoPorSlug(slug);
 
-  if (!achado) notFound();
+  if (!achado) {
+    const estoque = await estoqueDoSite();
+    const saiu = motoQueSaiu(slug, estoque.motos);
+
+    if (!saiu) notFound();
+
+    return <MotoVendida saiu={saiu} estoque={estoque} />;
+  }
 
   const { moto, estoque } = achado;
 
@@ -163,6 +187,13 @@ export default async function MotoPage({
   const simular = `/financiamento?moto=${encodeURIComponent(`${nome} ${ano}`)}`;
 
   const parecidas = motosParecidas(estoque.motos, moto, 4);
+
+  /* A página do modelo ("todas as CG 160"), quando tem mais de uma. */
+  const modelo = modeloDaMoto(moto);
+  const paginaDoModelo = modelo ? paginaPorSlug(estoque.motos, modelo.slug) : null;
+  const totalDoModelo = paginaDoModelo
+    ? estoque.motos.filter(paginaDoModelo.combina).length
+    : 0;
 
   /* O que a moto tem de bom, só do que está marcado na ficha. */
   const destaques = [
@@ -234,7 +265,10 @@ export default async function MotoPage({
       itemListElement: [
         { "@type": "ListItem", position: 1, name: "Início", item: `${ENDERECO_DO_SITE}/` },
         { "@type": "ListItem", position: 2, name: "Estoque", item: `${ENDERECO_DO_SITE}/estoque` },
-        { "@type": "ListItem", position: 3, name: `${nome} ${ano}`, item: linkDaFicha(slug) },
+        ...(paginaDoModelo
+          ? [{ "@type": "ListItem", position: 3, name: paginaDoModelo.h1, item: `${ENDERECO_DO_SITE}/seminovas/${paginaDoModelo.slug}` }]
+          : []),
+        { "@type": "ListItem", position: paginaDoModelo ? 4 : 3, name: `${nome} ${ano}`, item: linkDaFicha(slug) },
       ],
     },
   ];
@@ -456,9 +490,16 @@ export default async function MotoPage({
             <h2 className="titulo text-[1.6rem] claro">
               Motos <span className="ouro">parecidas</span>
             </h2>
-            <Link href="/estoque" className="text-sm font-bold ouro hover:underline">
-              Ver todo o estoque
-            </Link>
+            <div className="flex flex-wrap gap-4">
+              {paginaDoModelo && totalDoModelo > 1 && (
+                <Link href={`/seminovas/${paginaDoModelo.slug}`} className="text-sm font-bold ouro hover:underline">
+                  Ver as {totalDoModelo} {paginaDoModelo.h1.replace(/ seminovas$/, "")}
+                </Link>
+              )}
+              <Link href="/estoque" className="text-sm font-bold ouro hover:underline">
+                Ver todo o estoque
+              </Link>
+            </div>
           </div>
 
           <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
