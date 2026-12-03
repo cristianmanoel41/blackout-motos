@@ -35,7 +35,10 @@ export default function BannerFachada({ quantas }: { quantas: number }) {
           src="/site/fachada-loja.jpg"
           alt={`Fachada da ${LOJA.nome} em ${LOJA.cidade}`}
           fill
-          priority
+          /* Prioridade alta: é a imagem que o Google usa para medir
+             a velocidade da capa (03/12/2026). */
+          loading="eager"
+          fetchPriority="high"
           sizes="100vw"
           className="object-cover object-[center_20%]"
         />

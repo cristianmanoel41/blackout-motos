@@ -92,7 +92,7 @@ function FotoDaLoja({ tamanho }: { tamanho: number }) {
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src="/logo-blackout-site.png"
+        src="/logo-blackout-chat.webp"
         alt=""
         className="h-[88%] w-[88%] object-contain"
       />

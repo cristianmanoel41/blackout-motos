@@ -44,10 +44,10 @@ export default function Rodape() {
         <div className="grid gap-10 lg:grid-cols-[1.2fr_0.8fr_1fr]">
           <div>
             <Image
-              src="/logo-blackout-marca.png"
+              src="/logo-blackout-marca-360.webp"
               alt={LOJA.nome}
-              width={995}
-              height={425}
+              width={360}
+              height={154}
               className="h-12 w-auto"
             />
 

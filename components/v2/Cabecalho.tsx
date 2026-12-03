@@ -51,11 +51,11 @@ export default function Cabecalho({
             aria-label={LOJA.nome}
           >
             <Image
-              src="/logo-blackout-marca.png"
+              src="/logo-blackout-marca-360.webp"
               alt={LOJA.nome}
-              width={995}
-              height={425}
-              priority
+              width={360}
+              height={154}
+              preload
               className="h-7 w-auto min-[390px]:h-8 sm:h-10"
             />
           </Link>

@@ -90,9 +90,11 @@ export const metadata: Metadata = {
     description: ENDERECO_COMPLETO,
     images: ["/logo-blackout-site.png"],
   },
+  /* Ícones pequenos: o PNG da logo tem 500 KB e era baixado
+     em toda visita só para virar a figurinha da aba. */
   icons: {
-    icon: "/logo-blackout-site.png",
-    apple: "/logo-blackout-site.png",
+    icon: "/icone-192.png",
+    apple: "/icone-apple-180.png",
   },
   robots: { index: true, follow: true },
 };

@@ -233,7 +233,10 @@ export default function GaleriaMoto({
                   src={foto.url}
                   alt={ordem === 0 ? `${nome} - foto 1` : ""}
                   fill
-                  priority={ordem < 2}
+                  /* Sem preload: o mosaico só aparece no computador, e
+                     o preload baixava estas fotos também no celular,
+                     disputando a banda com a foto principal. */
+                  fetchPriority={ordem < 2 ? "high" : undefined}
                   sizes="25vw"
                   quality={80}
                   className="object-cover transition duration-700 ease-out group-hover:scale-[1.04]"
@@ -367,15 +370,21 @@ export default function GaleriaMoto({
                   src={midia.url}
                   alt=""
                   fill
-                  sizes="40vw"
+                  /* Minúsculo de propósito: borrado, 64 px bastam, e o
+                     arquivo de 1 KB chega antes da foto. Antes era o
+                     maior arquivo da tela e o Google media a página
+                     pelo fim dele (03/12/2026). */
+                  sizes="32px"
                   quality={30}
+                  loading={posicao === 0 ? "eager" : "lazy"}
                   className="scale-110 object-cover opacity-40 blur-2xl"
                 />
                 <Image
                   src={midia.url}
                   alt={esta ? `${nome} - foto ${posicao + 1} de ${total}` : ""}
                   fill
-                  priority={posicao === 0}
+                  loading={posicao === 0 ? "eager" : undefined}
+                  fetchPriority={posicao === 0 ? "high" : undefined}
                   sizes="(max-width: 1024px) 100vw, 60vw"
                   quality={80}
                   onLoad={() => {

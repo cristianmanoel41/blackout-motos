@@ -67,6 +67,22 @@ const nextConfig: NextConfig = {
    */
   async headers() {
     return [
+      /*
+       * Imagens de /public (fachada, logos, ícones) guardadas por
+       * uma semana no celular de quem já visitou: na segunda
+       * página o site não baixa a logo de novo. Trocou um desses
+       * arquivos? Use outro nome, senão quem já visitou pode ver
+       * o antigo por até 7 dias.
+       */
+      {
+        source: "/:arquivo*\.(webp|png|jpg|jpeg|svg|ico)",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=604800, stale-while-revalidate=86400",
+          },
+        ],
+      },
       {
         source: "/(.*)",
         headers: [

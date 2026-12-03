@@ -141,7 +141,6 @@ export default function HeroCinema({
               fill
               sizes="50vw"
               quality={40}
-              priority={posicao === 0}
               className="object-cover"
             />
           </div>
@@ -246,7 +245,6 @@ export default function HeroCinema({
                   fill
                   sizes="(max-width: 1024px) 90vw, 30rem"
                   quality={80}
-                  priority={posicao === 0}
                   className={`object-cover transition-[opacity,transform] duration-[900ms] ease-out ${
                     posicao === atual ? "scale-100 opacity-100" : "scale-[1.04] opacity-0"
                   }`}

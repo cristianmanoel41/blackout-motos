@@ -65,11 +65,40 @@ const LARGURA_MAXIMA = 1600;
  */
 const QUALIDADE_MAXIMA = 80;
 
+/*
+ * FOTOS GRANDES DE /public, JÁ CORTADAS EM VÁRIOS TAMANHOS
+ *
+ * A fachada (252 KB em JPG) ia inteira para o celular, que só
+ * precisa de uma de 640 px - e era ela que mais atrasava a capa
+ * (medição de 03/12/2026). As versões em WebP ficam ao lado do
+ * original, com a largura no nome; aqui se escolhe a menor que
+ * cobre o que a tela pediu.
+ *
+ * Trocou a foto? Gere as versões de novo com o mesmo nome
+ * (node + sharp, larguras abaixo) - senão fica a foto antiga.
+ */
+const VERSOES: Record<string, { base: string; larguras: number[] }> = {
+  "/site/fachada-loja.jpg": {
+    base: "/site/fachada-loja",
+    larguras: [640, 960, 1280, 1536],
+  },
+};
+
 export default function imagemDaLoja({
   src,
   width,
   quality,
 }: Pedido) {
+  const versao = VERSOES[src];
+
+  if (versao) {
+    const largura =
+      versao.larguras.find((item) => item >= width) ||
+      versao.larguras[versao.larguras.length - 1];
+
+    return `${versao.base}-${largura}.webp`;
+  }
+
   /* Só mexe no que vem do Supabase e ainda não foi convertido. */
   if (!src.includes(CRU)) return src;
 
