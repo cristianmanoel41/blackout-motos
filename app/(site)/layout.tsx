@@ -66,6 +66,9 @@ export const metadata: Metadata = {
    * link para o site.
    */
   verification: {
+    /* Search Console (Google), cadastrado em 03/12/2026. Não
+       remover: sem esta tag o site perde a verificação. */
+    google: "HUW5nmrL3JNI6SfS-FTXyyRMau8VkY4Lbu0lVT6c0OM",
     other: {
       "facebook-domain-verification":
         "y375blqoxqyb5qrls92mo7ssk6m187",
