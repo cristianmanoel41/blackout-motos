@@ -64,6 +64,7 @@ const FIXAS: { url: string; prioridade: number; segueEstoque?: boolean }[] = [
   { url: "/compramos-sua-moto", prioridade: 0.7 },
   { url: "/sobre", prioridade: 0.6 },
   { url: "/contato", prioridade: 0.6 },
+  { url: "/regiao", prioridade: 0.7, segueEstoque: true },
   { url: "/privacidade", prioridade: 0.2 },
   { url: "/termos", prioridade: 0.2 },
 ];

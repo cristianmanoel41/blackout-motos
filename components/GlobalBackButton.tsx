@@ -29,7 +29,8 @@ export default function GlobalBackButton() {
     pathname === "/compramos-sua-moto" ||
     pathname === "/contato" ||
     pathname === "/privacidade" ||
-    pathname === "/termos"
+    pathname === "/termos" ||
+    pathname === "/regiao"
   ) {
     return null;
   }

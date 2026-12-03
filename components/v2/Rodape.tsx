@@ -179,7 +179,15 @@ export default function Rodape() {
             direitos reservados.
           </p>
 
-          <div className="flex gap-4">
+          <div className="flex flex-wrap gap-4">
+            {/* Link fixo para a página das cidades vizinhas: página
+                sem link nenhum demora a ser achada pelo Google. */}
+            <Link
+              href="/regiao"
+              className="transition hover:text-white"
+            >
+              Atendemos Jacareí, Caçapava, Taubaté e região
+            </Link>
             <Link
               href="/privacidade"
               className="transition hover:text-white"

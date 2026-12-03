@@ -46,6 +46,7 @@ const PAGINAS_DO_SITE = [
   '/contato',
   '/privacidade',
   '/termos',
+  '/regiao',
   '/robots.txt',
   '/sitemap.xml',
 ]
@@ -297,6 +298,7 @@ export async function middleware(request: NextRequest) {
        paginas de fora, sem login. */
     '/privacidade',
     '/termos',
+    '/regiao',
     /* Buscador le estes dois sem login. */
     '/robots.txt',
     '/sitemap.xml',

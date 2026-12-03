@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useMemo, useState } from "react";
+import PedirAvaliacao from "@/components/PedirAvaliacao";
 import Link from "next/link";
 import { formatarMoeda } from "@/lib/formatadores/moeda";
 import { BotaoWhatsapp } from "@/components/CardWhatsapp";
@@ -816,7 +817,7 @@ export default function HistoricoGeral({
                   </td>
 
                   <td className="px-4 py-3">
-                    <div className="flex items-center justify-center gap-2">
+                    <div className="flex flex-wrap items-center justify-center gap-2">
                       {registro.tipo === "moto" ? (
                         <>
                           <Link
@@ -834,6 +835,14 @@ export default function HistoricoGeral({
                             <FileText size={14} />
                             Gerar Contrato
                           </a>
+
+                          {/* Pedido de avaliação no Google, direto da
+                              lista (pedido de 03/12/2026). */}
+                          <PedirAvaliacao
+                            cliente={registro.cliente}
+                            telefone={registro.telefone || ""}
+                            compacto
+                          />
                         </>
                       ) : (
                         <>

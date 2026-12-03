@@ -11,6 +11,7 @@ import {
 } from "@/components/PassoAPasso";
 import { createClient } from "@/lib/supabase/client";
 import CampoPagamentoFeito from "@/components/CampoPagamentoFeito";
+import PedirAvaliacao from "@/components/PedirAvaliacao";
 import { fechamentoDaQuinzena, empresaDoTipo } from "@/lib/dados/documentacao";
 import { formatarMoeda } from "@/lib/formatadores/moeda";
 import CampoMoeda from "@/components/CampoMoeda";
@@ -244,6 +245,9 @@ export default function VendasPage() {
     vendaId: string;
     motoTrocaId: string;
     comprador: boolean;
+    /* Para o botão "Pedir avaliação no Google". */
+    cliente: string;
+    telefone: string;
   } | null>(null);
 
   const [clienteId, setClienteId] = useState("");
@@ -1730,6 +1734,8 @@ export default function VendasPage() {
         vendaId: String(vendaCriada.id),
         motoTrocaId: motosTroca[0]?.motoId || "",
         comprador: !pelaParceira,
+        cliente: pelaParceira ? "" : clienteSelecionado?.nome.trim() || "",
+        telefone: pelaParceira ? "" : clienteSelecionado?.telefone?.trim() || "",
       });
 
       limparFormulario();
@@ -1797,6 +1803,16 @@ export default function VendasPage() {
                 </p>
 
                 <div className="flex flex-wrap gap-3">
+                  {/* Cliente acabou de comprar e talvez ainda esteja na
+                      loja: a melhor hora de pedir a avaliação. Venda pela
+                      parceira não tem comprador, então não aparece. */}
+                  {documentos.comprador && (
+                    <PedirAvaliacao
+                      cliente={documentos.cliente}
+                      telefone={documentos.telefone}
+                    />
+                  )}
+
                   {documentos.comprador ? (
                     <a
                       href={`/documentos/contrato-venda/${documentos.vendaId}`}

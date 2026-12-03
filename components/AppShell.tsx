@@ -175,6 +175,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     '/contato',
     '/privacidade',
     '/termos',
+    '/regiao',
   ]
 
   const foraDoPainel =

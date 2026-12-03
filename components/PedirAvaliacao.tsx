@@ -33,9 +33,12 @@ function telefoneParaWhatsApp(telefone: string) {
 export default function PedirAvaliacao({
   cliente,
   telefone,
+  compacto = false,
 }: {
   cliente: string;
   telefone: string;
+  /* Versão pequena, para a linha do histórico de vendas. */
+  compacto?: boolean;
 }) {
   const primeiroNome = cliente.trim().split(/\s+/)[0] || "";
   const nome = primeiroNome
@@ -58,15 +61,19 @@ Qualquer coisa, estamos à disposição!`;
       href={link}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex items-center gap-2 rounded-lg border border-yellow-500/60 px-4 py-2 text-sm font-semibold text-yellow-400 transition hover:bg-yellow-500 hover:text-black"
+      className={
+        compacto
+          ? "inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-yellow-500/60 px-3 py-2 text-xs font-semibold text-yellow-400 transition hover:bg-yellow-500 hover:text-black"
+          : "inline-flex items-center gap-2 rounded-lg border border-yellow-500/60 px-4 py-2 text-sm font-semibold text-yellow-400 transition hover:bg-yellow-500 hover:text-black"
+      }
       title={
         numero
           ? "Mandar no WhatsApp do cliente o link para avaliar a loja no Google"
           : "Venda sem telefone: o WhatsApp vai pedir para escolher o contato"
       }
     >
-      <Star size={16} />
-      Pedir avaliação no Google
+      <Star size={compacto ? 14 : 16} />
+      {compacto ? "Pedir avaliação" : "Pedir avaliação no Google"}
     </a>
   );
 }
