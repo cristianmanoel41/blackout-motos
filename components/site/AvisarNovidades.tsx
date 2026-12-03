@@ -35,13 +35,20 @@ function mascaraTelefone(valor: string) {
 export default function AvisarNovidades({
   origem = "site",
   sugestoes = [],
+  procuraInicial = "",
 }: {
   origem?: string;
   sugestoes?: string[];
+  /*
+   * A moto que a pessoa já mostrou querer: na página da CG 160
+   * ou no link de uma CG 160 que saiu do estoque, o campo vem
+   * preenchido e o título fala dela.
+   */
+  procuraInicial?: string;
 }) {
   const [nome, setNome] = useState("");
   const [telefone, setTelefone] = useState("");
-  const [procura, setProcura] = useState("");
+  const [procura, setProcura] = useState(procuraInicial);
   const [enviando, setEnviando] = useState(false);
   const [pronto, setPronto] = useState(false);
   const [erro, setErro] = useState("");
@@ -146,7 +153,12 @@ export default function AvisarNovidades({
              * procurar. Na home ela ainda não procurou nada, e
              * perguntar se não achou soaria estranho.
              */}
-            {origem === "estoque" ? (
+            {procuraInicial ? (
+              <>
+                Avisamos quando chegar{" "}
+                <span className="texto-ouro">{procuraInicial}</span>
+              </>
+            ) : origem === "estoque" || origem.startsWith("seminovas") ? (
               <>
                 Não achou a moto{" "}
                 <span className="texto-ouro">certa?</span>

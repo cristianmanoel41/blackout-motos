@@ -6,12 +6,14 @@ import { estoqueDoSite } from "@/lib/dados/estoque-site";
 import { paginaPorSlug } from "@/lib/dados/paginas-seo";
 import CardMoto from "@/components/v2/CardMoto";
 import AtalhosDeBusca from "@/components/v2/AtalhosDeBusca";
+import AvisarNovidades from "@/components/site/AvisarNovidades";
 import { IconeWhatsApp } from "@/components/site/IconeWhatsApp";
 import { CONVITE_GERAL, LOJA, linkWhatsApp } from "@/lib/dados/loja";
 import {
   ENDERECO_DO_SITE,
   anoDaMoto,
   linkDaFicha,
+  modelosDoEstoque,
   nomeDaMoto,
 } from "@/lib/dados/moto-site";
 
@@ -192,6 +194,15 @@ export default async function PaginaDeBuscaPage({
           </div>
         )}
       </main>
+
+      {/* Mesmo cadastro da capa e do estoque; cai na Lista de interesse. */}
+      <AvisarNovidades
+        origem={`seminovas/${pagina.slug}`.slice(0, 40)}
+        sugestoes={modelosDoEstoque(motos)}
+        procuraInicial={
+          pagina.grupo === "modelo" ? pagina.h1.replace(/ seminovas$/, "") : ""
+        }
+      />
     </>
   );
 }

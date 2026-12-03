@@ -10,6 +10,7 @@ import {
 import { estoqueDoSite } from "@/lib/dados/estoque-site";
 import CardMoto from "@/components/v2/CardMoto";
 import AtalhosDeBusca from "@/components/v2/AtalhosDeBusca";
+import AvisarNovidades from "@/components/site/AvisarNovidades";
 import { IconeWhatsApp } from "@/components/site/IconeWhatsApp";
 import { IconeGoogleMaps, IconeWaze } from "@/components/site/IconeMapa";
 import {
@@ -19,7 +20,7 @@ import {
   WAZE,
   linkWhatsApp,
 } from "@/lib/dados/loja";
-import { ENDERECO_DO_SITE } from "@/lib/dados/moto-site";
+import { ENDERECO_DO_SITE, modelosDoEstoque } from "@/lib/dados/moto-site";
 
 /*
  * Para quem mora nas cidades vizinhas.
@@ -114,6 +115,7 @@ export default async function RegiaoPage() {
   ];
 
   return (
+    <>
     <main className="mx-auto max-w-[1400px] px-4 py-10 sm:px-6 sm:py-14">
       <script
         type="application/ld+json"
@@ -262,5 +264,9 @@ export default async function RegiaoPage() {
         </div>
       </section>
     </main>
+
+    {/* Para quem é de longe, ser avisado vale mais que voltar ao site. */}
+    <AvisarNovidades origem="regiao" sugestoes={modelosDoEstoque(motos)} />
+    </>
   );
 }

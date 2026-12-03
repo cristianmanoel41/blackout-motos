@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import CardMoto from "@/components/v2/CardMoto";
+import AvisarNovidades from "@/components/site/AvisarNovidades";
 import { IconeWhatsApp } from "@/components/site/IconeWhatsApp";
 import { LOJA, linkWhatsApp } from "@/lib/dados/loja";
+import { modelosDoEstoque } from "@/lib/dados/moto-site";
 import type { EstoqueDoSite } from "@/lib/dados/estoque-site";
 import {
   paginaPorSlug,
@@ -43,7 +45,13 @@ export default function MotoVendida({
 
   const convite = `Olá! Vi no site a ${saiu.nome} ${saiu.ano}, mas ela já saiu do estoque. Vocês têm alguma parecida?`;
 
+  /* O modelo ("Honda CG 160"), não a versão exata que saiu. */
+  const procura = saiu.modelo
+    ? `${saiu.modelo.nomeDaMarca} ${saiu.modelo.nome}`
+    : saiu.nome;
+
   return (
+    <>
     <main className="mx-auto max-w-[1400px] px-4 py-8 sm:px-6 sm:py-12">
       <nav aria-label="Caminho" className="mb-5 text-[13px] suave">
         <Link href="/estoque" className="inline-flex min-h-10 items-center gap-1.5 font-semibold hover:text-white">
@@ -116,5 +124,12 @@ export default function MotoVendida({
         </section>
       )}
     </main>
+
+    <AvisarNovidades
+      origem="moto-que-saiu"
+      sugestoes={modelosDoEstoque(motos)}
+      procuraInicial={procura}
+    />
+    </>
   );
 }
