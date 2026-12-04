@@ -130,7 +130,16 @@ export default function EscolherMoto({
           />
         </div>
 
-        <div className="mt-2 space-y-1.5">
+        {/*
+          * A lista rola dentro dela mesma.
+          *
+          * Com o pátio inteiro aberto, vinte e tantas motos
+          * empilhadas faziam a página toda crescer e rolar junto.
+          * Agora a caixa tem altura limitada (umas cinco motos) e
+          * `overscroll-contain` impede que, ao chegar no fim da
+          * lista, o dedo continue arrastando a página.
+          */}
+        <div className="mt-2 max-h-[22rem] space-y-1.5 overflow-y-auto overscroll-contain pr-1 [-webkit-overflow-scrolling:touch]">
           {aMostrar.map((item, posicao) => {
             const estaEscolhida = item.nome === valor;
 
@@ -355,8 +364,8 @@ export default function EscolherMoto({
       <div
         className={
           rolagemInterna
-            ? "max-h-64 space-y-1.5 overflow-y-auto pr-1"
-            : "space-y-1.5 sm:max-h-80 sm:overflow-y-auto sm:pr-1"
+            ? "max-h-64 space-y-1.5 overflow-y-auto overscroll-contain pr-1"
+            : "space-y-1.5 sm:max-h-80 sm:overflow-y-auto sm:overscroll-contain sm:pr-1"
         }
       >
         {/*
