@@ -4,8 +4,7 @@ import { ChevronLeft } from "lucide-react";
 import SimuladorFinanciamento from "@/components/site/SimuladorFinanciamento";
 import { estoqueDoSite } from "@/lib/dados/estoque-site";
 import {
-  anoDaMoto,
-  nomeDaMoto,
+  nomeParaSimular,
   precoDaMoto,
 } from "@/lib/dados/moto-site";
 import { LOJA } from "@/lib/dados/loja";
@@ -42,7 +41,7 @@ export default async function PropostaPage({
   const { motos, fotos } = await estoqueDoSite();
 
   const doEstoque = motos.map((item) => ({
-    nome: `${nomeDaMoto(item)} ${anoDaMoto(item)}`,
+    nome: nomeParaSimular(item),
     preco: precoDaMoto(item),
     capa: fotos.capas[item.id] || "",
   }));

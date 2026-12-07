@@ -11,8 +11,7 @@ import SimuladorDePagamento from "@/components/site/SimuladorDePagamento";
 import VideoComoSimular from "@/components/site/VideoComoSimular";
 import { estoqueDoSite } from "@/lib/dados/estoque-site";
 import {
-  anoDaMoto,
-  nomeDaMoto,
+  nomeParaSimular,
   precoDaMoto,
 } from "@/lib/dados/moto-site";
 import { LOJA } from "@/lib/dados/loja";
@@ -96,7 +95,7 @@ export default async function FinanciamentoPage({
   const { motos, fotos } = await estoqueDoSite();
 
   const doEstoque = motos.map((item) => ({
-    nome: `${nomeDaMoto(item)} ${anoDaMoto(item)}`,
+    nome: nomeParaSimular(item),
     preco: precoDaMoto(item),
     capa: fotos.capas[item.id] || "",
   }));

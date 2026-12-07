@@ -16,6 +16,7 @@ import {
   kmDaMoto,
   linkDaFicha,
   nomeDaMoto,
+  nomeParaSimular,
   numero,
   precoDaMoto,
   selosDaMoto,
@@ -194,9 +195,7 @@ export default function CardMoto({
             */}
           {!compacto && (
             <Link
-              href={`/financiamento?moto=${encodeURIComponent(
-                `${nome} ${anoDaMoto(moto)}`
-              )}`}
+              href={`/financiamento?moto=${encodeURIComponent(nomeParaSimular(moto))}`}
               title="Estimativa sem entrada, com a menor taxa do simulador. Sujeita à análise de crédito do banco."
               className="mt-1 inline-flex w-fit items-center gap-1.5 py-1 text-[11px] font-bold ouro sm:mt-1.5 sm:text-[12px]"
             >

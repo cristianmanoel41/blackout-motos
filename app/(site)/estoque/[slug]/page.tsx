@@ -40,6 +40,7 @@ import {
   motosParecidas,
   nomeDaCategoria,
   nomeDaMoto,
+  nomeParaSimular,
   numero,
   paraQueServe,
   precoDaMoto,
@@ -184,7 +185,7 @@ export default async function MotoPage({
   const midias = [...fotos.slice(0, 1), ...videos, ...fotos.slice(1)];
 
   const convite = convitePelaMoto(moto, linkDaFicha(slug));
-  const simular = `/financiamento?moto=${encodeURIComponent(`${nome} ${ano}`)}`;
+  const simular = `/financiamento?moto=${encodeURIComponent(nomeParaSimular(moto))}`;
 
   const parecidas = motosParecidas(estoque.motos, moto, 4);
 

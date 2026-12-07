@@ -125,6 +125,22 @@ export function nomeDaMoto(moto: MotoSite) {
   );
 }
 
+/*
+ * O nome da moto no simulador e nas mensagens que ele monta.
+ *
+ * Com a cor junto: duas motos iguais no pátio (mesmo modelo e
+ * ano) só se distinguem por ela, e a loja precisa saber de qual
+ * o cliente está falando. "Honda CG 160 Fan 2022 - Vermelha".
+ *
+ * Os links "Simular" da ficha e do card usam este mesmo nome,
+ * para o simulador achar a moto certa na lista.
+ */
+export function nomeParaSimular(moto: MotoSite) {
+  const base = `${nomeDaMoto(moto)} ${anoDaMoto(moto)}`;
+  const cor = tituloDaMoto(moto.cor?.trim() || "");
+  return cor ? `${base} - ${cor}` : base;
+}
+
 export function anoDaMoto(moto: MotoSite) {
   const fab = numero(moto.ano_fabricacao);
   const mod = numero(moto.ano_modelo);
