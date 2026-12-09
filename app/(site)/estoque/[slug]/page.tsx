@@ -412,7 +412,7 @@ export default async function MotoPage({
 
             <ParcelaNaHora
               preco={preco || 0}
-              moto={`${nome} ${ano}`}
+              moto={nomeParaSimular(moto)}
               simulador={simular}
             />
           </article>
