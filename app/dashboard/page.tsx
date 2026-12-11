@@ -11,32 +11,59 @@ import {
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { comecar } from '@/lib/supabase/comecar'
-import { nomeAPartirDoEmail, primeiroNome } from '@/lib/dados/nome-do-usuario'
 import AcessosDoSite from './AcessosDoSite'
+import AcessoRapido from './AcessoRapido'
 import Aniversariantes from './Aniversariantes'
 import Licenciamento from './Licenciamento'
 import LucroDoMes from './LucroDoMes'
+import Pendencias from './Pendencias'
+import SeletorDePeriodo from './SeletorDePeriodo'
+import { periodoDoPainel } from './dados'
 import LucroPorMes, { LucroPorMesCarregando } from './LucroPorMes'
 import DestaquesDoSite from './DestaquesDoSite'
 import styles from './dashboard.module.css'
 
 
-type MotoResumo = {
-  id: string
-  marca?: string | null
-  modelo?: string | null
-  versao?: string | null
-  ano_modelo?: string | number | null
-  quilometragem?: string | number | null
-  preco_anunciado?: string | number | null
+/*
+ * Um dos quatro números do topo (redesenho de 12/2026):
+ * rótulo, número e o ícone num quadrado de borda dourada.
+ * Sem o "Atualizado em tempo real" em cada um - o aviso fica
+ * uma vez só, no cabeçalho, porque vale para os quatro.
+ */
+function Cartao({
+  titulo,
+  valor,
+  icone: Icone,
+  extra,
+}: {
+  titulo: string
+  valor: string
+  icone: LucideIcon
+  extra?: string
+}) {
+  return (
+    <div className={styles.cartao}>
+      <div className="min-w-0">
+        <p className={styles.cartaoRotulo}>{titulo}</p>
+        <p className={styles.cartaoValor}>{valor}</p>
+        {extra && <p className={styles.cartaoExtra}>{extra}</p>}
+      </div>
+      <span className={styles.cartaoIcone} aria-hidden="true">
+        <Icone size={20} strokeWidth={2.2} />
+      </span>
+    </div>
+  )
 }
 
-export default async function DashboardPage() {
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ mes?: string; ano?: string }>
+}) {
   const supabase = await createClient()
 
-  const hoje = new Date()
-  const inicioMes = new Date(hoje.getFullYear(), hoje.getMonth(), 1).toISOString().slice(0, 10)
-  const fimMes = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0).toISOString().slice(0, 10)
+  /* O mês escolhido no seletor (?mes=&ano=); sem escolha, o de hoje. */
+  const { mes, ano, inicioMes, fimMes } = periodoDoPainel(await searchParams)
 
   /*
    * Tudo que nao depende de outra resposta sai junto, aqui.
@@ -75,30 +102,6 @@ export default async function DashboardPage() {
         .lte('data_venda', fimMes)
     ),
   }
-
-  /*
-   * Quem esta usando o sistema agora.
-   *
-   * O nome vem do perfil cadastrado; sem perfil, sai do
-   * e-mail - murilo@admin.com vira Murilo. Assim ninguem e
-   * chamado pelo nome errado so porque o cadastro do perfil
-   * ainda nao foi preenchido.
-   */
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  const { data: perfil } = user
-    ? await supabase
-        .from('profiles')
-        .select('nome')
-        .eq('id', user.id)
-        .maybeSingle()
-    : { data: null }
-
-  const quemEntrou =
-    primeiroNome(perfil?.nome) ||
-    primeiroNome(nomeAPartirDoEmail(user?.email))
 
   const { count: motosDisponiveis } = await consultas.disponiveis
 
@@ -155,90 +158,90 @@ export default async function DashboardPage() {
 
   const saldoDoMes = entradasDoMes - motosVendidasMes
 
-  const Card = ({
-    titulo,
-    valor,
-    icone: Icone,
-    destaque,
-  }: {
-    titulo: string
-    valor: string
-    icone: LucideIcon
-    destaque?: 'green' | 'red' | 'gold'
-  }) => {
-    const cor = destaque === 'red' ? styles.metricValueNegative : styles.metricValue
-
-    return (
-      <div className={styles.metricCard}>
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <p className="text-[11px] font-black uppercase tracking-[0.08em] text-black/45">{titulo}</p>
-            <p className={`mt-3 text-2xl font-black tracking-tight ${cor}`}>{valor}</p>
-          </div>
-          <div className={styles.icon3d}>
-            <Icone size={23} strokeWidth={2.2} />
-          </div>
-        </div>
-        <div className="mt-5 flex items-center gap-2 text-xs font-bold text-black/45">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#c99712]" />
-          Atualizado em tempo real
-        </div>
-      </div>
-    )
-  }
-
   return (
     <div className={`${styles.dashboard} mx-auto w-full max-w-[1720px] space-y-4 pb-6`}>
-      <section className={`${styles.hero} px-6 py-4 md:px-8`}>
-        <div className="relative z-10 flex h-full flex-col justify-between gap-5 md:flex-row md:items-center">
-          <div>
-            <p className="text-xs font-black uppercase tracking-[0.18em] text-[#a97800]">Blackout Motos · Painel de gestão</p>
-            <h1 className="mt-1 text-2xl font-black tracking-tight text-black md:text-3xl">{quemEntrou ? `Olá, ${quemEntrou} 👋` : 'Olá 👋'}</h1>
-            <p className="mt-1 text-sm font-semibold text-black/50">Aqui está o resumo geral da sua loja.</p>
-          </div>
-
-          <div className={`${styles.dataPill} flex w-fit items-center gap-3 rounded-2xl px-4 py-2`}>
-            <CalendarDays size={18} className="text-[#a97800]" />
-            <div>
-              <p className="text-[10px] font-black uppercase tracking-wider text-black/40">Período atual</p>
-              <p className="text-sm font-black text-black">{periodoLabel}</p>
-            </div>
-          </div>
+      {/*
+        * O cabeçalho: o nome da tela e o mês. A busca e o
+        * "+ Novo" continuam na barra do topo, que é a mesma em
+        * todas as telas do sistema.
+        */}
+      <header className="flex flex-wrap items-end justify-between gap-4 pt-1">
+        <div>
+          <p className={styles.eyebrow}>Blackout Motos</p>
+          <h1 className={`${styles.titulo} mt-1`}>Visão geral</h1>
+          <p className={`${styles.aoVivo} mt-2`}>Atualizado em tempo real</p>
         </div>
-      </section>
 
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Card titulo="Motos disponíveis" valor={String(motosDisponiveis ?? 0)} icone={Bike} />
+        <SeletorDePeriodo mes={mes} ano={ano} />
+      </header>
+
+      <section
+        aria-label="Números do mês"
+        className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4"
+      >
+        <Cartao
+          titulo="Motos disponíveis"
+          valor={String(motosDisponiveis ?? 0)}
+          icone={Bike}
+        />
+
         {/* Clicar abre a lista na ordem em que as vendas foram cadastradas. */}
-        <Link href="/vendas/historico?ordem=registro" className="block">
-          <Card titulo="Vendas no mês" valor={String(motosVendidasMes)} icone={ShoppingCart} />
+        <Link href="/vendas/historico?ordem=registro" className={styles.cartaoLink}>
+          <Cartao
+            titulo="Vendas no mês"
+            valor={String(motosVendidasMes)}
+            icone={ShoppingCart}
+          />
         </Link>
 
         {/*
           * Motos compradas no mês (pedido da loja em 13/11/2026).
           *
-          * Mesmo número do quadro "Compradas" mais abaixo: só
-          * compra de verdade. A moto da troca fica de fora porque
-          * não saiu dinheiro para buscá-la - ela aparece no quadro
-          * de baixo como "+ N na troca".
+          * Só compra de verdade. A moto da troca fica de fora
+          * porque não saiu dinheiro para buscá-la - ela aparece em
+          * "Motos no mês", mais abaixo, como "+ N na troca".
           */}
-        <Card titulo="Compras no mês" valor={String(motosCompradasMes ?? 0)} icone={ArrowDownCircle} />
+        <Cartao
+          titulo="Compras no mês"
+          valor={String(motosCompradasMes ?? 0)}
+          icone={ArrowDownCircle}
+          extra={(motosTrocaMes ?? 0) > 0 ? `+ ${motosTrocaMes} na troca` : undefined}
+        />
 
         {/*
-          * O único número do financeiro que ficou no painel.
-          *
-          * Ele vem da mesma conta do relatório, e não de uma
-          * segunda - ver o comentário em LucroDoMes.
-          *
-          * Dentro de Suspense porque essa conta é cara: são as
-          * mesmas catorze consultas do relatório. Sem isso, o
-          * painel inteiro esperaria por um card - e o painel é a
-          * tela que a loja abre todo dia.
+          * O único número do financeiro que ficou no painel. Vem
+          * da mesma conta do relatório (ver LucroDoMes). Dentro de
+          * Suspense porque essa conta é cara: o painel não espera
+          * por um card.
           */}
-        <Suspense fallback={<div className={styles.metricCard} />}>
-          <LucroDoMes />
+        <Suspense
+          fallback={
+            <div className={styles.cartao}>
+              <div className="min-w-0">
+                <p className={styles.cartaoRotulo}>Lucro líquido do mês</p>
+                <div className="mt-3 h-7 w-28 animate-pulse rounded-md bg-white/[0.06]" />
+              </div>
+            </div>
+          }
+        >
+          <LucroDoMes mes={mes} ano={ano} />
         </Suspense>
       </section>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <AcessoRapido />
+
+        <Suspense
+          fallback={
+            <div className={styles.bloco}>
+              <p className={styles.blocoTitulo}>Pendências da loja</p>
+              <div className="mt-4 h-28 animate-pulse rounded-xl bg-white/[0.04]" />
+            </div>
+          }
+        >
+          <Pendencias />
+        </Suspense>
+      </div>
 
       {/*
         * Os aniversarios vem antes dos numeros do mes.

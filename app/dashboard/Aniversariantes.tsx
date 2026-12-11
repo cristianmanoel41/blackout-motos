@@ -1,9 +1,7 @@
 import Link from "next/link";
-import { Cake, MessageCircle } from "lucide-react";
-import {
-  aniversariantes,
-  type Aniversariante,
-} from "@/lib/dados/aniversariantes";
+import { Gift, MessageCircle } from "lucide-react";
+import type { Aniversariante } from "@/lib/dados/aniversariantes";
+import { lerAniversarios } from "./dados";
 import { linkWhatsapp } from "@/components/CardWhatsapp";
 import MandarParabens from "@/components/MandarParabens";
 import styles from "./dashboard.module.css";
@@ -29,9 +27,7 @@ function Quando({ faltam }: { faltam: number }) {
         : `em ${faltam} dias`;
 
   return (
-    <span className="text-[11px] font-bold text-black/45">
-      {texto}
-    </span>
+    <span className={styles.suave}>{texto}</span>
   );
 }
 
@@ -52,9 +48,7 @@ function Parabenizar({
 }) {
   if (!linkWhatsapp(pessoa.telefone)) {
     return (
-      <span className="text-[11px] font-bold text-black/40">
-        sem telefone
-      </span>
+      <span className={`${styles.suave} text-[12px]`}>sem telefone</span>
     );
   }
 
@@ -75,89 +69,79 @@ function Parabenizar({
 }
 
 export default async function Aniversariantes() {
-  const dados = await aniversariantes();
+  const dados = await lerAniversarios();
 
   if (dados.erro) return null;
 
+  const ninguem = dados.hoje.length === 0 && dados.proximos.length === 0;
+
+  /*
+   * Compacto (redesenho de 12/2026): sem aniversariante, o
+   * bloco é uma faixa de uma linha. Com aniversariante, a lista
+   * aparece embaixo da faixa, com o de hoje em destaque - é o
+   * único que não pode esperar.
+   *
+   * Os clientes sem data de nascimento passaram para
+   * "Pendências da loja", com o mesmo link de antes.
+   */
   return (
-    <div className={styles.panel}>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-black text-black">
+    <section aria-labelledby="titulo-aniversarios" className={styles.bloco}>
+      <div className={styles.faixa}>
+        <div className="flex items-center gap-3">
+          <Gift size={22} className={styles.ouro} aria-hidden="true" />
+          <h2 id="titulo-aniversarios" className={styles.blocoTitulo}>
             Aniversários
           </h2>
-
-          <p className="text-xs font-bold text-black/45">
-            Clientes que fazem aniversário hoje e nos próximos
-            7 dias
-          </p>
         </div>
 
-        <span
-          className={`${styles.dataPill} flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-black text-black/65`}
-        >
-          <Cake size={14} className="text-[#a97800]" />
-          {dados.hoje.length > 0
-            ? `${dados.hoje.length} hoje`
-            : "ninguém hoje"}
-        </span>
+        <span className={styles.faixaDivisor} aria-hidden="true" />
+
+        <p className={`${styles.claro} text-[15px]`}>
+          {ninguem
+            ? "Nenhum aniversário nos próximos 7 dias"
+            : dados.hoje.length > 0
+              ? `${dados.hoje.length} hoje${
+                  dados.proximos.length > 0
+                    ? ` · ${dados.proximos.length} nos próximos 7 dias`
+                    : ""
+                }`
+              : `${dados.proximos.length} nos próximos 7 dias`}
+        </p>
       </div>
 
-      {/*
-        * O de hoje vem em destaque dourado.
-        *
-        * É o único que não pode esperar: amanhã a mensagem
-        * perde a graça, e o cliente lembra que a loja esqueceu.
-        */}
-      {dados.hoje.length > 0 && (
-        <div
-          className={`${styles.goldPanel} mb-4 rounded-2xl p-4`}
-        >
-          <div className="space-y-3">
-            {dados.hoje.map((pessoa) => (
-              <div
-                key={pessoa.id}
-                className="flex flex-wrap items-center gap-3"
-              >
-                <div className="min-w-0 flex-1">
-                  <Link
-                    href={`/clientes/${pessoa.id}`}
-                    className="block truncate text-sm font-black text-black hover:underline"
-                  >
-                    {pessoa.nome}
-                  </Link>
-
-                  <p className="text-[11px] font-bold text-black/50">
-                    faz aniversário hoje
-                    {pessoa.idade
-                      ? ` · completa ${pessoa.idade} anos`
-                      : ""}
-                  </p>
-                </div>
-
-                <Parabenizar pessoa={pessoa} destaque />
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {dados.proximos.length > 0 ? (
-        <div className="space-y-1">
-          {dados.proximos.map((pessoa) => (
-            <div
-              key={pessoa.id}
-              className="flex flex-wrap items-center gap-3 rounded-xl px-3 py-2.5"
-            >
+      {!ninguem && (
+        <div className="mt-3 space-y-1.5">
+          {dados.hoje.map((pessoa) => (
+            <div key={pessoa.id} className={`${styles.pessoa} ${styles.pessoaHoje}`}>
               <div className="min-w-0 flex-1">
                 <Link
                   href={`/clientes/${pessoa.id}`}
-                  className="block truncate text-sm font-black text-black hover:underline"
+                  className={`${styles.claro} block truncate text-sm hover:underline`}
                 >
-                  {pessoa.nome}
+                  <span className="font-bold">{pessoa.nome}</span>
                 </Link>
 
-                <p className="text-[11px] font-bold text-black/45">
+                <p className={`${styles.suave} text-[12px]`}>
+                  faz aniversário hoje
+                  {pessoa.idade ? ` · completa ${pessoa.idade} anos` : ""}
+                </p>
+              </div>
+
+              <Parabenizar pessoa={pessoa} destaque />
+            </div>
+          ))}
+
+          {dados.proximos.map((pessoa) => (
+            <div key={pessoa.id} className={styles.pessoa}>
+              <div className="min-w-0 flex-1">
+                <Link
+                  href={`/clientes/${pessoa.id}`}
+                  className={`${styles.claro} block truncate text-sm hover:underline`}
+                >
+                  <span className="font-semibold">{pessoa.nome}</span>
+                </Link>
+
+                <p className={`${styles.suave} text-[12px]`}>
                   {pessoa.dia} · <Quando faltam={pessoa.faltam} />
                 </p>
               </div>
@@ -166,33 +150,7 @@ export default async function Aniversariantes() {
             </div>
           ))}
         </div>
-      ) : (
-        dados.hoje.length === 0 && (
-          <p className="text-sm font-semibold leading-6 text-black/55">
-            Ninguém faz aniversário nos próximos 7 dias.
-          </p>
-        )
       )}
-
-      {/*
-        * Quantos clientes estão sem a data.
-        *
-        * Sem isto, uma lista vazia pareceria "não tem
-        * aniversário" quando na verdade é "não tem o dado" - e
-        * ninguém iria atrás de preencher.
-        */}
-      {dados.semData > 0 && (
-        <Link
-          href="/clientes?semData=1"
-          className="mt-3 block border-t border-white/10 pt-3 text-[11px] font-bold text-black/40 transition hover:text-[#f0c640]"
-        >
-          {dados.semData}{" "}
-          {dados.semData === 1
-            ? "cliente está sem data de nascimento e nunca vai aparecer aqui"
-            : "clientes estão sem data de nascimento e nunca vão aparecer aqui"}
-          . Clique para ver quem são.
-        </Link>
-      )}
-    </div>
+    </section>
   );
 }

@@ -1,3 +1,4 @@
+import { cache } from "react";
 import Link from "next/link";
 import { FileCheck2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -93,7 +94,14 @@ function Etiqueta({ situacao }: { situacao: SituacaoLicenciamento }) {
   );
 }
 
-export default async function Licenciamento() {
+/*
+ * A leitura e a conta, separadas da tela.
+ *
+ * O bloco "Pendências da loja" mostra o resumo desta mesma
+ * lista. Com o cache do React, a consulta sai uma vez só por
+ * abertura do painel, e os dois lugares nunca discordam.
+ */
+export const lerLicenciamento = cache(async () => {
   const supabase = await createClient();
 
   let semColuna = false;
@@ -153,8 +161,17 @@ export default async function Licenciamento() {
     .filter((l) => l.conferidoEm && new Date(l.conferidoEm).getTime() >= limite)
     .sort((a, b) => String(b.conferidoEm).localeCompare(String(a.conferidoEm)));
 
+  return { semColuna, avisos, urgentes, semPlaca, conferidasAgora };
+});
+
+export default async function Licenciamento() {
+  const dados = await lerLicenciamento();
+  if (!dados) return null;
+
+  const { semColuna, avisos, urgentes, semPlaca, conferidasAgora } = dados;
+
   return (
-    <div className={styles.panel}>
+    <div id="licenciamento" className={`${styles.panel} scroll-mt-20`}>
       {/*
         * Abre e fecha pelo título (pedido de 18/11/2026). Fechado,
         * a contagem continua ao lado do título para o aviso não

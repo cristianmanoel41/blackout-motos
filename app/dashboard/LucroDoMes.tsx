@@ -32,10 +32,14 @@ const emReais = (valor: number) =>
     maximumFractionDigits: 0,
   });
 
-export default async function LucroDoMes() {
-  const hoje = new Date();
-  const mes = hoje.getMonth() + 1;
-  const ano = hoje.getFullYear();
+/* O mês vem do seletor do painel; sem ele, o mês de hoje. */
+export default async function LucroDoMes({
+  mes,
+  ano,
+}: {
+  mes: number;
+  ano: number;
+}) {
 
   const cabecalhos = await headers();
   const host = cabecalhos.get("host") || "localhost:3000";
@@ -77,35 +81,34 @@ export default async function LucroDoMes() {
   const temNumero = Number.isFinite(liquido) && achar("Lucro líquido") !== "";
   const negativo = temNumero && liquido < 0;
 
+  /* O card leva ao relatório do mesmo mês. */
   return (
-    <Link href="/relatorios" className="block">
-      <div className={styles.metricCard}>
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <p className="text-[11px] font-black uppercase tracking-[0.08em] text-black/45">
-              Lucro líquido do mês
-            </p>
+    <Link
+      href={`/relatorios?mes=${mes}&ano=${ano}`}
+      className={styles.cartaoLink}
+    >
+      <div className={styles.cartao}>
+        <div className="min-w-0">
+          <p className={styles.cartaoRotulo}>Lucro líquido do mês</p>
 
-            <p
-              className={`mt-3 text-2xl font-black tracking-tight ${
-                negativo ? styles.metricValueNegative : styles.metricValue
-              }`}
-            >
-              {temNumero ? emReais(liquido) : "—"}
-            </p>
-          </div>
+          <p
+            className={`${styles.cartaoValor} ${
+              negativo ? styles.cartaoNegativo : ""
+            }`}
+          >
+            {temNumero ? emReais(liquido) : "—"}
+          </p>
 
-          <div className={styles.icon3d}>
-            <TrendingUp size={23} strokeWidth={2.2} />
-          </div>
+          <p className={styles.cartaoExtra}>
+            {temNumero && Number.isFinite(bruto)
+              ? `Bruto ${emReais(bruto)}`
+              : "Ver em Relatórios"}
+          </p>
         </div>
 
-        <div className="mt-5 flex items-center gap-2 text-xs font-bold text-black/45">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#c99712]" />
-          {temNumero && Number.isFinite(bruto)
-            ? `Bruto ${emReais(bruto)} · ver em Relatórios`
-            : "Ver em Relatórios"}
-        </div>
+        <span className={styles.cartaoIcone} aria-hidden="true">
+          <TrendingUp size={20} strokeWidth={2.2} />
+        </span>
       </div>
     </Link>
   );
