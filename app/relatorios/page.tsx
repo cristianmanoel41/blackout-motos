@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { Download, Printer } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
+import { comecar } from '@/lib/supabase/comecar'
 import { formatarMoeda } from '@/lib/formatadores/moeda'
 import {
   BANCOS_FINANCIAMENTO,
@@ -56,32 +57,24 @@ export default async function RelatorioMensalPage({
 
   const supabase = await createClient()
 
-  // =========================================================
-  // MOTOS COMPRADAS NO MÊS
-  // =========================================================
-
-  const { data: motosCompradas } = await supabase
+  /*
+   * As consultas que nao dependem de nenhuma outra saem todas
+   * juntas, logo aqui. Antes cada uma esperava a anterior
+   * terminar, em fila, e a tela demorava a soma de todas. Mais
+   * abaixo, cada parte so espera a resposta que ja estava a
+   * caminho.
+   */
+  const consultas = {
+    motosCompradas: comecar(
+      supabase
     .from('motorcycles')
     .select('valor_compra')
     .eq('tipo_entrada', 'compra_nova')
     .gte('data_entrada', inicioMes)
     .lte('data_entrada', fimMes)
-
-  const qtdMotosCompradas =
-    motosCompradas?.length ?? 0
-
-  const valorMotosCompradas =
-    motosCompradas?.reduce(
-      (soma, moto) =>
-        soma + Number(moto.valor_compra || 0),
-      0
-    ) ?? 0
-
-  // =========================================================
-  // VENDAS DO MÊS
-  // =========================================================
-
-  const { data: vendasMes } = await supabase
+    ),
+    vendasMes: comecar(
+      supabase
     .from('sales')
     .select(`
       id,
@@ -97,6 +90,117 @@ export default async function RelatorioMensalPage({
     .eq('status', 'ativa')
     .gte('data_venda', inicioMes)
     .lte('data_venda', fimMes)
+    ),
+    capacetesNoCartao: comecar(
+      supabase
+    .from('helmet_sales')
+    .select('valor_total')
+    .eq('forma_pagamento', 'Cartão')
+    .gte('data_venda', inicioMes)
+    .lte('data_venda', fimMes)
+    ),
+    comprasCapacetes: comecar(
+      supabase
+    .from('helmet_purchases')
+    .select(`
+      valor_total,
+      helmet_purchase_items (
+        quantidade
+      )
+    `)
+    .gte('data_compra', inicioMes)
+    .lte('data_compra', fimMes)
+    ),
+    capacetesVendidos: comecar(
+      supabase
+    .from('helmet_sale_items')
+    .select(
+      'sale_id, quantidade, valor_unitario, custo_unitario'
+    )
+    .gte('data', inicioMes)
+    .lte('data', fimMes)
+    ),
+    estoqueCapacetes: comecar(
+      supabase
+    .from('helmet_models')
+    .select('estoque_atual, custo_medio, preco_venda_padrao')
+    ),
+    gastosMotosMes: comecar(
+      supabase
+      .from('motorcycle_expenses')
+      .select('valor')
+      .gte('data', inicioMes)
+      .lte('data', fimMes)
+    ),
+    despesasMes: comecar(
+      supabase
+      .from('store_expenses')
+      .select('valor')
+      .gte('data', inicioMes)
+      .lte('data', fimMes)
+    ),
+    entradasMesData: comecar(
+      supabase
+      .from('cash_transactions')
+      .select('valor, origem, descricao')
+      .eq('tipo', 'entrada')
+      .eq('confirmado', true)
+      .gte('data', inicioMes)
+      .lte('data', fimMes)
+    ),
+    saidasMesData: comecar(
+      supabase
+      .from('cash_transactions')
+      .select('valor')
+      .eq('tipo', 'saida')
+      .eq('confirmado', true)
+      .gte('data', inicioMes)
+      .lte('data', fimMes)
+    ),
+    estoqueFinal: comecar(
+      supabase
+      .from('motorcycles')
+      .select('*', {
+        count: 'exact',
+        head: true,
+      })
+      .in('status', [
+        'disponivel',
+        'reservada',
+      ])
+    ),
+    motosEstoque: comecar(
+      supabase
+      .from('motorcycles')
+      .select('valor_compra')
+      .in('status', [
+        'disponivel',
+        'reservada',
+      ])
+    ),
+  }
+
+  // =========================================================
+  // MOTOS COMPRADAS NO MÊS
+  // =========================================================
+
+  const { data: motosCompradas } = await consultas.motosCompradas
+
+  const qtdMotosCompradas =
+    motosCompradas?.length ?? 0
+
+  const valorMotosCompradas =
+    motosCompradas?.reduce(
+      (soma, moto) =>
+        soma + Number(moto.valor_compra || 0),
+      0
+    ) ?? 0
+
+  // =========================================================
+  // VENDAS DO MÊS
+  // =========================================================
+
+  const { data: vendasMes } = await consultas.vendasMes
 
   const qtdMotosVendidas =
     vendasMes?.length ?? 0
@@ -307,17 +411,18 @@ export default async function RelatorioMensalPage({
   }> = []
 
   if (idsMotosVendidas.length > 0) {
-    const { data: motosVendidas } =
-      await supabase
-        .from('motorcycles')
-        .select('id, codigo, marca, modelo, versao, valor_compra, tipo_entrada')
-        .in('id', idsMotosVendidas)
-
-    const { data: gastosDessasMotos } =
-      await supabase
-        .from('motorcycle_expenses')
-        .select('motorcycle_id, valor')
-        .in('motorcycle_id', idsMotosVendidas)
+    /* As duas juntas: uma nao depende da outra. */
+    const [{ data: motosVendidas }, { data: gastosDessasMotos }] =
+      await Promise.all([
+        supabase
+          .from('motorcycles')
+          .select('id, codigo, marca, modelo, versao, valor_compra, tipo_entrada')
+          .in('id', idsMotosVendidas),
+        supabase
+          .from('motorcycle_expenses')
+          .select('motorcycle_id, valor')
+          .in('motorcycle_id', idsMotosVendidas),
+      ])
 
     const gastosPorMoto: Record<string, number> = {}
 
@@ -494,12 +599,7 @@ export default async function RelatorioMensalPage({
     )
   }
 
-  const { data: capacetesNoCartao } = await supabase
-    .from('helmet_sales')
-    .select('valor_total')
-    .eq('forma_pagamento', 'Cartão')
-    .gte('data_venda', inicioMes)
-    .lte('data_venda', fimMes)
+  const { data: capacetesNoCartao } = await consultas.capacetesNoCartao
 
   const cartaoCapacetes = (capacetesNoCartao ?? []).reduce(
     (resumo, venda) => ({
@@ -519,16 +619,7 @@ export default async function RelatorioMensalPage({
   // CAPACETES
   // =========================================================
 
-  const { data: comprasCapacetes } = await supabase
-    .from('helmet_purchases')
-    .select(`
-      valor_total,
-      helmet_purchase_items (
-        quantidade
-      )
-    `)
-    .gte('data_compra', inicioMes)
-    .lte('data_compra', fimMes)
+  const { data: comprasCapacetes } = await consultas.comprasCapacetes
 
   const valorCapacetesComprados =
     comprasCapacetes?.reduce(
@@ -549,13 +640,7 @@ export default async function RelatorioMensalPage({
       0
     ) ?? 0
 
-  const { data: capacetesVendidos } = await supabase
-    .from('helmet_sale_items')
-    .select(
-      'sale_id, quantidade, valor_unitario, custo_unitario'
-    )
-    .gte('data', inicioMes)
-    .lte('data', fimMes)
+  const { data: capacetesVendidos } = await consultas.capacetesVendidos
 
   const resumoCapacetes =
     capacetesVendidos?.reduce(
@@ -603,9 +688,7 @@ export default async function RelatorioMensalPage({
   const lucroCapacetes =
     receitaCapacetes - resumoCapacetes.custo
 
-  const { data: estoqueCapacetes } = await supabase
-    .from('helmet_models')
-    .select('estoque_atual, custo_medio, preco_venda_padrao')
+  const { data: estoqueCapacetes } = await consultas.estoqueCapacetes
 
   const totaisEstoqueCapacetes =
     estoqueCapacetes?.reduce(
@@ -652,11 +735,7 @@ export default async function RelatorioMensalPage({
   // =========================================================
 
   const { data: gastosMotosMes } =
-    await supabase
-      .from('motorcycle_expenses')
-      .select('valor')
-      .gte('data', inicioMes)
-      .lte('data', fimMes)
+    await consultas.gastosMotosMes
 
   const totalGastosMotosMes =
     gastosMotosMes?.reduce(
@@ -670,11 +749,7 @@ export default async function RelatorioMensalPage({
   // =========================================================
 
   const { data: despesasMes } =
-    await supabase
-      .from('store_expenses')
-      .select('valor')
-      .gte('data', inicioMes)
-      .lte('data', fimMes)
+    await consultas.despesasMes
 
   const totalDespesasMes =
     despesasMes?.reduce(
@@ -708,22 +783,10 @@ export default async function RelatorioMensalPage({
   // =========================================================
 
   const { data: entradasMesData } =
-    await supabase
-      .from('cash_transactions')
-      .select('valor, origem, descricao')
-      .eq('tipo', 'entrada')
-      .eq('confirmado', true)
-      .gte('data', inicioMes)
-      .lte('data', fimMes)
+    await consultas.entradasMesData
 
   const { data: saidasMesData } =
-    await supabase
-      .from('cash_transactions')
-      .select('valor')
-      .eq('tipo', 'saida')
-      .eq('confirmado', true)
-      .gte('data', inicioMes)
-      .lte('data', fimMes)
+    await consultas.saidasMesData
 
   // Não contar saldo inicial como entrada operacional
   const entradasCaixa =
@@ -756,25 +819,10 @@ export default async function RelatorioMensalPage({
   // =========================================================
 
   const { count: estoqueFinal } =
-    await supabase
-      .from('motorcycles')
-      .select('*', {
-        count: 'exact',
-        head: true,
-      })
-      .in('status', [
-        'disponivel',
-        'reservada',
-      ])
+    await consultas.estoqueFinal
 
   const { data: motosEstoque } =
-    await supabase
-      .from('motorcycles')
-      .select('valor_compra')
-      .in('status', [
-        'disponivel',
-        'reservada',
-      ])
+    await consultas.motosEstoque
 
   /*
    * VALOR DO ESTOQUE ATUAL:

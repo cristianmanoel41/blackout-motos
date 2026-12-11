@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { comecar } from "@/lib/supabase/comecar";
 import { formatarMoeda } from "@/lib/formatadores/moeda";
 import { formatarData } from "@/lib/formatadores/data";
 import { formatarPlaca } from "@/lib/formatadores/placa";
@@ -122,6 +123,46 @@ export default async function HistoricoVendasPage({
   const { ordem } = await searchParams;
   const supabase = await createClient();
 
+  /*
+   * As consultas que nao dependem das vendas saem ja, junto
+   * com elas. Antes cada uma esperava a anterior, em fila.
+   */
+  const consultas = {
+    capacetesDasMotos: comecar(
+      supabase
+    .from("helmet_sale_items")
+    .select("sale_id, quantidade")
+    .not("sale_id", "is", null)
+    ),
+    vendasCapacete: comecar(
+      supabase
+      .from("helmet_sales")
+      .select(
+        `
+        id,
+        data_venda,
+        cliente_nome,
+        cliente_cpf,
+        cliente_telefone,
+        vendedor,
+        forma_pagamento,
+        parcelas,
+        valor_total,
+        criado_em,
+        helmet_sale_items (
+          produto,
+          marca,
+          modelo,
+          cor,
+          tamanho,
+          quantidade
+        )
+      `
+      )
+      .order("data_venda", { ascending: false })
+    ),
+  };
+
   // ==========================================
   // 1. VENDAS DE MOTO
   // ==========================================
@@ -152,6 +193,39 @@ export default async function HistoricoVendasPage({
         .map(String)
     )
   );
+
+  const idsClientes = Array.from(
+    new Set(
+      listaVendas
+        .map((venda) => venda.customer_id)
+        .filter(Boolean)
+        .map(String)
+    )
+  );
+
+  /* Clientes e gastos dependem so das vendas: saem junto com
+     as motos, em vez de esperar por elas. */
+  const clientesPedido =
+    idsClientes.length > 0
+      ? comecar(
+          supabase
+            .from("customers")
+            .select(
+              "id, nome, cpf, rg, data_nascimento, telefone, email, rua, numero, complemento, bairro, cidade, estado, cep"
+            )
+            .in("id", idsClientes)
+        )
+      : null;
+
+  const gastosPedido =
+    idsMotos.length > 0
+      ? comecar(
+          supabase
+            .from("motorcycle_expenses")
+            .select("motorcycle_id, valor")
+            .in("motorcycle_id", idsMotos)
+        )
+      : null;
 
   let motos: MotoHistorico[] = [];
 
@@ -198,24 +272,10 @@ export default async function HistoricoVendasPage({
   // 2b. CLIENTES DESSAS VENDAS (ficha da venda)
   // ==========================================
 
-  const idsClientes = Array.from(
-    new Set(
-      listaVendas
-        .map((venda) => venda.customer_id)
-        .filter(Boolean)
-        .map(String)
-    )
-  );
-
   const mapaClientes = new Map<string, ClienteHistorico>();
 
-  if (idsClientes.length > 0) {
-    const { data: clientesData } = await supabase
-      .from("customers")
-      .select(
-        "id, nome, cpf, rg, data_nascimento, telefone, email, rua, numero, complemento, bairro, cidade, estado, cep"
-      )
-      .in("id", idsClientes);
+  if (clientesPedido) {
+    const { data: clientesData } = await clientesPedido;
 
     ((clientesData || []) as ClienteHistorico[]).forEach((cliente) => {
       mapaClientes.set(String(cliente.id), cliente);
@@ -229,11 +289,8 @@ export default async function HistoricoVendasPage({
    */
   const gastosPorMoto = new Map<string, number>();
 
-  if (idsMotos.length > 0) {
-    const { data: gastosDasMotos } = await supabase
-      .from("motorcycle_expenses")
-      .select("motorcycle_id, valor")
-      .in("motorcycle_id", idsMotos);
+  if (gastosPedido) {
+    const { data: gastosDasMotos } = await gastosPedido;
 
     (gastosDasMotos || []).forEach((gasto) => {
       const chave = String(gasto.motorcycle_id);
@@ -250,10 +307,7 @@ export default async function HistoricoVendasPage({
   // 3. CAPACETES QUE SAÍRAM JUNTO COM AS MOTOS
   // ==========================================
 
-  const { data: capacetesDasMotos } = await supabase
-    .from("helmet_sale_items")
-    .select("sale_id, quantidade")
-    .not("sale_id", "is", null);
+  const { data: capacetesDasMotos } = await consultas.capacetesDasMotos;
 
   const capacetesPorVenda = new Map<string, number>();
 
@@ -272,31 +326,7 @@ export default async function HistoricoVendasPage({
   // ==========================================
 
   const { data: vendasCapacete, error: capaceteError } =
-    await supabase
-      .from("helmet_sales")
-      .select(
-        `
-        id,
-        data_venda,
-        cliente_nome,
-        cliente_cpf,
-        cliente_telefone,
-        vendedor,
-        forma_pagamento,
-        parcelas,
-        valor_total,
-        criado_em,
-        helmet_sale_items (
-          produto,
-          marca,
-          modelo,
-          cor,
-          tamanho,
-          quantidade
-        )
-      `
-      )
-      .order("data_venda", { ascending: false });
+    await consultas.vendasCapacete;
 
   if (capaceteError) {
     return erro(

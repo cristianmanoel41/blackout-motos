@@ -10,6 +10,7 @@ import {
   Warehouse,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
+import { comecar } from '@/lib/supabase/comecar'
 import { nomeAPartirDoEmail, primeiroNome } from '@/lib/dados/nome-do-usuario'
 import AcessosDoSite from './AcessosDoSite'
 import Aniversariantes from './Aniversariantes'
@@ -32,6 +33,48 @@ type MotoResumo = {
 
 export default async function DashboardPage() {
   const supabase = await createClient()
+
+  const hoje = new Date()
+  const inicioMes = new Date(hoje.getFullYear(), hoje.getMonth(), 1).toISOString().slice(0, 10)
+  const fimMes = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0).toISOString().slice(0, 10)
+
+  /*
+   * Tudo que nao depende de outra resposta sai junto, aqui.
+   * Antes eram sete idas ao banco em fila; agora a tela espera
+   * so a mais lenta delas.
+   */
+  const consultas = {
+    disponiveis: comecar(
+      supabase
+        .from('motorcycles')
+        .select('*', { count: 'exact', head: true })
+        .eq('status', 'disponivel')
+    ),
+    compradasMes: comecar(
+      supabase
+        .from('motorcycles')
+        .select('*', { count: 'exact', head: true })
+        .eq('tipo_entrada', 'compra_nova')
+        .gte('data_entrada', inicioMes)
+        .lte('data_entrada', fimMes)
+    ),
+    trocaMes: comecar(
+      supabase
+        .from('motorcycles')
+        .select('*', { count: 'exact', head: true })
+        .eq('tipo_entrada', 'troca')
+        .gte('data_entrada', inicioMes)
+        .lte('data_entrada', fimMes)
+    ),
+    vendasMes: comecar(
+      supabase
+        .from('sales')
+        .select('id, motorcycle_id, valor_total_venda, transferencia_cliente, documentacao_concluida')
+        .eq('status', 'ativa')
+        .gte('data_venda', inicioMes)
+        .lte('data_venda', fimMes)
+    ),
+  }
 
   /*
    * Quem esta usando o sistema agora.
@@ -57,21 +100,9 @@ export default async function DashboardPage() {
     primeiroNome(perfil?.nome) ||
     primeiroNome(nomeAPartirDoEmail(user?.email))
 
-  const hoje = new Date()
-  const inicioMes = new Date(hoje.getFullYear(), hoje.getMonth(), 1).toISOString().slice(0, 10)
-  const fimMes = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0).toISOString().slice(0, 10)
+  const { count: motosDisponiveis } = await consultas.disponiveis
 
-  const { count: motosDisponiveis } = await supabase
-    .from('motorcycles')
-    .select('*', { count: 'exact', head: true })
-    .eq('status', 'disponivel')
-
-  const { count: motosCompradasMes } = await supabase
-    .from('motorcycles')
-    .select('*', { count: 'exact', head: true })
-    .eq('tipo_entrada', 'compra_nova')
-    .gte('data_entrada', inicioMes)
-    .lte('data_entrada', fimMes)
+  const { count: motosCompradasMes } = await consultas.compradasMes
 
   /*
    * Moto recebida na troca de uma venda.
@@ -82,19 +113,9 @@ export default async function DashboardPage() {
    * "entraram 5, sairam 3" so fecha se a troca estiver na
    * conta.
    */
-  const { count: motosTrocaMes } = await supabase
-    .from('motorcycles')
-    .select('*', { count: 'exact', head: true })
-    .eq('tipo_entrada', 'troca')
-    .gte('data_entrada', inicioMes)
-    .lte('data_entrada', fimMes)
+  const { count: motosTrocaMes } = await consultas.trocaMes
 
-  const { data: vendasMes } = await supabase
-    .from('sales')
-    .select('id, motorcycle_id, valor_total_venda, transferencia_cliente, documentacao_concluida')
-    .eq('status', 'ativa')
-    .gte('data_venda', inicioMes)
-    .lte('data_venda', fimMes)
+  const { data: vendasMes } = await consultas.vendasMes
 
   const idsDeOutraLoja = new Set<string>()
 
