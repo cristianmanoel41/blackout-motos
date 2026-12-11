@@ -8,7 +8,6 @@ import {
   Calculator,
 } from "lucide-react";
 import SimuladorDePagamento from "@/components/site/SimuladorDePagamento";
-import VideoComoSimular from "@/components/site/VideoComoSimular";
 import { estoqueDoSite } from "@/lib/dados/estoque-site";
 import {
   nomeParaSimular,
@@ -134,9 +133,9 @@ export default async function FinanciamentoPage({
           </ul>
         </div>
 
-        <div className="shrink-0">
-          <VideoComoSimular />
-        </div>
+        {/* O vídeo "como simular" saiu daqui a pedido da loja
+            (12/2026). O componente continua em
+            components/site/VideoComoSimular.tsx, se um dia voltar. */}
       </header>
 
       <section className="mt-8 sm:mt-10">
