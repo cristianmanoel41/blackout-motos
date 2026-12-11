@@ -16,6 +16,11 @@ import { fechamentoDaQuinzena, empresaDoTipo } from "@/lib/dados/documentacao";
 import { formatarMoeda } from "@/lib/formatadores/moeda";
 import CampoMoeda from "@/components/CampoMoeda";
 import {
+  ResumoCompacto,
+  ResumoLateral,
+  type DadosDoResumo,
+} from "@/components/v4/ResumoDaVenda";
+import {
   COMPRADOR_PENDENTE,
   LOJA_PARCEIRA,
 } from "@/lib/dados/loja-parceira";
@@ -569,6 +574,46 @@ export default function VendasPage() {
   }, [componentes]);
 
   const valorFalta = Math.max(valorTotalVenda - entradaTotal, 0);
+
+  /*
+   * O resumo que acompanha todas as etapas (ver
+   * components/v4/ResumoDaVenda). So junta o que ja foi
+   * calculado acima. No financiamento o banco cobre o resto
+   * da moto, entao o que pode faltar e so o dos capacetes.
+   */
+  const resumoAoVivo: DadosDoResumo = {
+    moto: motoSelecionada
+      ? [motoSelecionada.marca, motoSelecionada.modelo, motoSelecionada.versao]
+          .filter(Boolean)
+          .join(" ") || "Moto"
+      : null,
+    detalheDaMoto: motoSelecionada
+      ? [
+          motoSelecionada.ano_modelo,
+          motoSelecionada.cor,
+          motoSelecionada.placa,
+          motoSelecionada.codigo ? `Cód. ${motoSelecionada.codigo}` : null,
+        ]
+          .filter(Boolean)
+          .join(" · ") || null
+      : null,
+    cliente: pelaParceira
+      ? `Loja ${LOJA_PARCEIRA}`
+      : clienteSelecionado?.nome || null,
+    tipo:
+      tipoVenda === "financiamento"
+        ? "Financiamento"
+        : tipoVenda === "cartao"
+          ? "Cartão de crédito"
+          : "À vista",
+    valorDaMoto: valorVendaNumero,
+    capacetes: totalCapacetes,
+    total: valorTotalVenda,
+    pago: entradaTotal,
+    troca: totalTroca,
+    financiado: valorFinanciado,
+    falta: tipoVenda === "financiamento" ? faltaNosCapacetes : valorFalta,
+  };
 
   async function carregarMotos() {
     setCarregandoMotos(true);
@@ -1767,7 +1812,7 @@ export default function VendasPage() {
 
   return (
     <main className="min-h-screen bg-[#070707] px-4 py-6 text-white md:px-8">
-      <div className="mx-auto max-w-5xl">
+      <div className="mx-auto max-w-5xl lg:max-w-7xl">
         <div className="mb-8">
           <p className="mb-1 text-sm font-semibold uppercase tracking-[0.25em] text-yellow-500">
             Blackout Motos
@@ -1870,6 +1915,8 @@ export default function VendasPage() {
           </div>
         )}
 
+        {/* O formulario e, ao lado dele no computador, o resumo. */}
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <form
           onSubmit={(evento) => {
             /*
@@ -1893,6 +1940,8 @@ export default function VendasPage() {
             etapa={passos.etapa}
             aoIr={passos.irPara}
           />
+
+          <ResumoCompacto dados={resumoAoVivo} />
 
           <Passo ativo={passos.etapa === 0} caixa={passos.registrar(0)}>
           <section>
@@ -3285,6 +3334,9 @@ export default function VendasPage() {
             aoAvancar={passos.avancar}
           />
         </form>
+
+        <ResumoLateral dados={resumoAoVivo} />
+        </div>
       </div>
     </main>
   );
