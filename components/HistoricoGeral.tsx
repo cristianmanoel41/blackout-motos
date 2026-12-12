@@ -1,19 +1,34 @@
 "use client";
 
-import { Fragment, useMemo, useState } from "react";
-import PedirAvaliacao from "@/components/PedirAvaliacao";
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type MouseEvent as EventoDeMouse,
+} from "react";
 import Link from "next/link";
 import { formatarMoeda } from "@/lib/formatadores/moeda";
-import { BotaoWhatsapp } from "@/components/CardWhatsapp";
+import { IconeWhatsapp, linkWhatsapp } from "@/components/CardWhatsapp";
+import { linkPedirAvaliacao } from "@/components/PedirAvaliacao";
 import { LOJA_PARCEIRA } from "@/lib/dados/loja-parceira";
 import {
+  ArrowUpDown,
   Bike,
+  CalendarDays,
   ChevronDown,
+  Coins,
+  Eye,
   FileText,
   HardHat,
+  MoreHorizontal,
   Pencil,
   Search,
+  ShoppingCart,
+  Star,
 } from "lucide-react";
+import estilo from "./HistoricoGeral.module.css";
 
 export type RegistroHistorico = {
   id: string;
@@ -32,6 +47,13 @@ export type RegistroHistorico = {
   pagamento: string;
   observacaoPagamento: string;
   extra: string;
+
+  /* Placa já formatada (só moto). */
+  placa?: string;
+  /* Banco do financiamento, quando houve. */
+  banco?: string;
+  valorFinanciado?: number;
+  entrada?: number;
 
   /*
    * Venda menos compra menos gastos daquela moto. Capacete de
@@ -87,22 +109,16 @@ function BlocoGarantia({ ate }: { ate: string }) {
 
   return (
     <div
-      className={`mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border p-4 text-sm ${
-        vigente
-          ? "border-green-700 bg-green-950/30"
-          : "border-grafite-claro bg-grafite"
-      }`}
+      className={`${estilo.garantia} ${vigente ? estilo.garantiaVigente : ""}`}
     >
       <span>
-        <span className="mb-1 block text-xs font-bold uppercase tracking-wider text-dourado">
+        <span className={`${estilo.fichaTitulo} mb-1 block`}>
           Garantia de 90 dias
         </span>
-        <span className="text-white">Expira em {dataBrasil(ate)}</span>
+        <span className={estilo.resumoValor}>Expira em {dataBrasil(ate)}</span>
       </span>
 
-      <span
-        className={`font-bold ${vigente ? "text-green-400" : "text-red-400"}`}
-      >
+      <span className={vigente ? estilo.txtPositivo : estilo.txtNegativo}>
         {situacao}
       </span>
     </div>
@@ -117,19 +133,17 @@ function BlocoFicha({
   linhas: Array<[string, string]>;
 }) {
   return (
-    <div className="rounded-xl border border-grafite-claro bg-grafite p-4">
-      <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-dourado">
-        {titulo}
-      </h3>
+    <div className={estilo.ficha}>
+      <h3 className={estilo.fichaTitulo}>{titulo}</h3>
 
       {linhas.length === 0 ? (
-        <p className="text-sm text-texto-suave">Sem dados.</p>
+        <p className={estilo.txtSuave}>Sem dados.</p>
       ) : (
-        <dl className="grid gap-2 text-sm">
+        <dl className="grid gap-2">
           {linhas.map(([rotulo, valor]) => (
-            <div key={rotulo} className="grid grid-cols-[110px_1fr] gap-3">
-              <dt className="text-texto-suave">{rotulo}</dt>
-              <dd className="break-words text-white">{valor}</dd>
+            <div key={rotulo} className={estilo.fichaLinha}>
+              <dt>{rotulo}</dt>
+              <dd>{valor}</dd>
             </div>
           ))}
         </dl>
@@ -161,6 +175,16 @@ const filtros = [
 
 type Filtro = (typeof filtros)[number]["chave"];
 
+const ordens = [
+  { chave: "venda", nome: "Por data da venda" },
+  { chave: "registro", nome: "Por ordem de cadastro" },
+] as const;
+
+type Ordem = (typeof ordens)[number]["chave"];
+
+/* "todos" ou "aaaa-mm". */
+type Periodo = string;
+
 function dataBrasil(data: string | null | undefined) {
   if (!data) return "-";
 
@@ -171,66 +195,361 @@ function dataBrasil(data: string | null | undefined) {
   return `${dia}/${mes}/${ano}`;
 }
 
+function cadastradaEm(registradoEm: string | null | undefined) {
+  if (!registradoEm) return "";
+
+  return new Date(registradoEm).toLocaleString("pt-BR", {
+    timeZone: "America/Sao_Paulo",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 function normalizar(valor: string) {
   return valor
     .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[̀-ͯ]/g, "")
     .toLowerCase()
     .trim();
 }
+
+function plural(quantidade: number, singular: string, varios: string) {
+  return `${quantidade} ${quantidade === 1 ? singular : varios}`;
+}
+
+/*
+ * O que aparece ao abrir a venda, além da ficha: o que antes
+ * ficava espremido na linha (placa, telefone, custo, gastos...).
+ */
+function resumoDaVenda(registro: RegistroHistorico): Array<[string, string]> {
+  const pares: Array<[string, string]> = [];
+
+  if (registro.tipo === "moto") {
+    if (registro.placa) pares.push(["Placa", registro.placa]);
+    if (registro.detalhe) pares.push(["Moto", registro.detalhe]);
+  } else if (registro.detalhe) {
+    pares.push(["Itens", registro.detalhe]);
+  }
+
+  if (registro.contato) {
+    pares.push([registro.telefone ? "Telefone" : "Contato", registro.contato]);
+  }
+
+  if (registro.hora) {
+    pares.push(["Horário da venda", registro.hora]);
+  }
+
+  const cadastro = cadastradaEm(registro.registradoEm);
+  if (cadastro) pares.push(["Cadastrada no sistema", cadastro]);
+
+  if (typeof registro.custoCompra === "number") {
+    pares.push(["Custo de compra", formatarMoeda(registro.custoCompra)]);
+  }
+
+  if (typeof registro.gastos === "number") {
+    pares.push(["Gastos na moto", formatarMoeda(registro.gastos)]);
+  }
+
+  if (registro.repasse) {
+    pares.push(["Lucro", `Repasse ${LOJA_PARCEIRA} (fora do lucro)`]);
+  }
+
+  if (registro.tipo === "moto") {
+    if ((registro.valorFinanciado || 0) > 0) {
+      pares.push([
+        "Valor financiado",
+        `${formatarMoeda(registro.valorFinanciado)}${
+          registro.banco ? ` · ${registro.banco}` : ""
+        }`,
+      ]);
+    }
+
+    pares.push(["Entrada", formatarMoeda(registro.entrada || 0)]);
+  } else if (registro.observacaoPagamento) {
+    pares.push(["Parcelas", registro.observacaoPagamento]);
+  }
+
+  if (registro.extra) pares.push(["Junto", registro.extra]);
+
+  return pares;
+}
+
+/* Embaixo do selo de pagamento: o banco, ou a entrada/parcelas. */
+function legendaDoPagamento(registro: RegistroHistorico) {
+  if (registro.tipo === "moto" && (registro.valorFinanciado || 0) > 0) {
+    return registro.banco || "Financiado";
+  }
+
+  return registro.observacaoPagamento;
+}
+
+function TextoLucro({ registro }: { registro: RegistroHistorico }) {
+  if (typeof registro.lucro === "number") {
+    return (
+      <span
+        className={
+          registro.lucro >= 0 ? estilo.txtPositivo : estilo.txtNegativo
+        }
+      >
+        {formatarMoeda(registro.lucro)}
+      </span>
+    );
+  }
+
+  return (
+    <span className={estilo.txtNeutro}>
+      {registro.repasse ? `Repasse ${LOJA_PARCEIRA}` : "-"}
+    </span>
+  );
+}
+
+function SeloTipo({ tipo }: { tipo: RegistroHistorico["tipo"] }) {
+  return (
+    <span
+      className={`${estilo.tipo} ${
+        tipo === "moto" ? estilo.tipoMoto : estilo.tipoCapacete
+      }`}
+    >
+      {tipo === "moto" ? <Bike size={13} /> : <HardHat size={13} />}
+      {tipo === "moto" ? "Moto" : "Capacete"}
+    </span>
+  );
+}
+
+function Detalhes({ registro }: { registro: RegistroHistorico }) {
+  const resumo = resumoDaVenda(registro);
+
+  return (
+    <section className={`${estilo.detalhes} w-full text-left`}>
+      {resumo.length > 0 && (
+        <div className={estilo.resumo}>
+          {resumo.map(([rotulo, valor]) => (
+            <div key={rotulo} className={estilo.resumoItem}>
+              <span className={estilo.resumoRotulo}>{rotulo}</span>
+              <span className={estilo.resumoValor}>{valor}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {registro.ficha && (
+        <>
+          <div className="grid gap-3 md:grid-cols-2">
+            <BlocoFicha titulo="Cliente" linhas={registro.ficha.cliente} />
+            <BlocoFicha titulo="Moto" linhas={registro.ficha.moto} />
+          </div>
+
+          <BlocoGarantia ate={registro.ficha.garantiaAte} />
+
+          {registro.ficha.observacoes && (
+            <div className={estilo.ficha}>
+              <h3 className={estilo.fichaTitulo}>Observações da venda</h3>
+              <p className={`${estilo.resumoValor} whitespace-pre-line`}>
+                {registro.ficha.observacoes}
+              </p>
+            </div>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+function BotoesDaLinha({
+  registro,
+  menuAberto,
+  aoAbrirMenu,
+}: {
+  registro: RegistroHistorico;
+  menuAberto: boolean;
+  aoAbrirMenu: (evento: EventoDeMouse<HTMLButtonElement>) => void;
+}) {
+  const zap = linkWhatsapp(
+    registro.telefone,
+    (() => {
+      const primeiroNome =
+        String(registro.cliente || "").trim().split(/\s+/)[0] || "";
+
+      return primeiroNome && registro.cliente !== "Não informado"
+        ? `Olá, ${primeiroNome}! Aqui é da Blackout Motos.`
+        : "Olá! Aqui é da Blackout Motos.";
+    })()
+  );
+
+  return (
+    <div className="flex items-center gap-2">
+      {zap ? (
+        <a
+          href={zap}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`${estilo.botaoIcone} ${estilo.botaoZap}`}
+          title={`WhatsApp de ${registro.cliente}`}
+          aria-label={`Abrir WhatsApp de ${registro.cliente}`}
+        >
+          <IconeWhatsapp size={19} />
+        </a>
+      ) : (
+        <span
+          className={`${estilo.botaoIcone} opacity-35`}
+          title="Venda sem telefone"
+          aria-hidden="true"
+        >
+          <IconeWhatsapp size={19} />
+        </span>
+      )}
+
+      <button
+        type="button"
+        data-abre-menu
+        onClick={aoAbrirMenu}
+        className={estilo.botaoIcone}
+        aria-haspopup="menu"
+        aria-expanded={menuAberto}
+        aria-label="Mais ações da venda"
+        title="Mais ações"
+      >
+        <MoreHorizontal size={19} />
+      </button>
+    </div>
+  );
+}
+
+
+type MenuAberto = {
+  chave: string;
+  registro: RegistroHistorico;
+  topo: number;
+  direita: number;
+};
 
 export default function HistoricoGeral({
   ordemInicial = "venda",
   registros,
 }: {
   registros: RegistroHistorico[];
-  ordemInicial?: "venda" | "registro";
+  ordemInicial?: Ordem;
 }) {
   const [filtro, setFiltro] = useState<Filtro>("todos");
 
   /*
    * A lista inteira cresce todo mês e vira uma rolagem sem
    * fim. O normal é olhar um mês por vez - o mês corrente,
-   * quase sempre.
+   * quase sempre. Os mesmos 5 anos de antes, num seletor só.
    */
   const hoje = new Date();
+  const anoAtual = hoje.getFullYear();
+  const mesAtual = hoje.getMonth() + 1;
 
-  const [mes, setMes] = useState(
-    hoje.getMonth() + 1
+  const [periodo, setPeriodo] = useState<Periodo>(
+    `${anoAtual}-${String(mesAtual).padStart(2, "0")}`
   );
 
-  const [ano, setAno] = useState(
-    hoje.getFullYear()
-  );
+  const periodoTodo = periodo === "todos";
 
-  const [periodoTodo, setPeriodoTodo] =
-    useState(false);
+  const nomeDoPeriodo = useMemo(() => {
+    if (periodoTodo) return "Todos os meses";
+
+    const [ano, mes] = periodo.split("-");
+
+    return `${nomesMeses[Number(mes) - 1]} de ${ano}`;
+  }, [periodo, periodoTodo]);
+
+  const opcoesDePeriodo = useMemo(() => {
+    return Array.from({ length: 5 }, (_, i) => anoAtual - i).map((ano) => ({
+      ano,
+      meses: Array.from({ length: 12 }, (_, i) => 12 - i)
+        .filter((mes) => ano < anoAtual || mes <= mesAtual)
+        .map((mes) => ({
+          valor: `${ano}-${String(mes).padStart(2, "0")}`,
+          nome: `${nomesMeses[mes - 1]} de ${ano}`,
+        })),
+    }));
+  }, [anoAtual, mesAtual]);
 
   /*
    * Duas leituras da mesma lista: por data da venda, que e
    * como o mes fecha, e por ordem de cadastro, que e como
    * se confere o que acabou de ser lancado.
    */
-  const [ordem, setOrdem] = useState<
-    "venda" | "registro"
-  >(ordemInicial);
+  const [ordem, setOrdem] = useState<Ordem>(ordemInicial);
   const [busca, setBusca] = useState("");
 
-  /* A venda com a ficha aberta. Uma por vez. */
+  /* A venda com os detalhes abertos. Uma por vez. */
   const [aberta, setAberta] = useState<string | null>(null);
+
+  /* O menu "..." da linha. Fica fora da tabela (posição fixa)
+     para a rolagem dela não cortar o menu. */
+  const [menu, setMenu] = useState<MenuAberto | null>(null);
+
+  const fecharMenu = useCallback(() => setMenu(null), []);
+
+  useEffect(() => {
+    if (!menu) return;
+
+    function cliqueFora(evento: MouseEvent) {
+      const alvo = evento.target as HTMLElement;
+
+      if (alvo.closest("[data-menu-vendas]")) return;
+      if (alvo.closest("[data-abre-menu]")) return;
+
+      setMenu(null);
+    }
+
+    function tecla(evento: KeyboardEvent) {
+      if (evento.key === "Escape") setMenu(null);
+    }
+
+    document.addEventListener("mousedown", cliqueFora);
+    document.addEventListener("keydown", tecla);
+    window.addEventListener("scroll", fecharMenu, true);
+    window.addEventListener("resize", fecharMenu);
+
+    return () => {
+      document.removeEventListener("mousedown", cliqueFora);
+      document.removeEventListener("keydown", tecla);
+      window.removeEventListener("scroll", fecharMenu, true);
+      window.removeEventListener("resize", fecharMenu);
+    };
+  }, [menu, fecharMenu]);
+
+  function alternarMenu(
+    evento: EventoDeMouse<HTMLButtonElement>,
+    chave: string,
+    registro: RegistroHistorico
+  ) {
+    if (menu?.chave === chave) {
+      setMenu(null);
+      return;
+    }
+
+    const caixa = evento.currentTarget.getBoundingClientRect();
+
+    /* Sem espaço embaixo, o menu abre para cima. */
+    const alturaDoMenu = registro.tipo === "moto" ? 170 : 110;
+    const topo =
+      caixa.bottom + 6 + alturaDoMenu > window.innerHeight
+        ? Math.max(8, caixa.top - 6 - alturaDoMenu)
+        : caixa.bottom + 6;
+
+    setMenu({
+      chave,
+      registro,
+      topo,
+      direita: Math.max(8, window.innerWidth - caixa.right),
+    });
+  }
 
   const doPeriodo = useMemo(() => {
     if (periodoTodo) return registros;
 
-    const prefixo = `${ano}-${String(mes).padStart(
-      2,
-      "0"
-    )}`;
-
     return registros.filter((registro) =>
-      String(registro.data || "").startsWith(prefixo)
+      String(registro.data || "").startsWith(periodo)
     );
-  }, [registros, mes, ano, periodoTodo]);
+  }, [registros, periodo, periodoTodo]);
 
   const filtrados = useMemo(() => {
     const termo = normalizar(busca);
@@ -247,6 +566,7 @@ export default function HistoricoGeral({
         [
           registro.titulo,
           registro.detalhe,
+          registro.placa,
           registro.cliente,
           registro.contato,
           registro.vendedor,
@@ -288,8 +608,7 @@ export default function HistoricoGeral({
           titulo: "Por ordem de cadastro",
           itens: porRegistro,
           total: porRegistro.reduce(
-            (soma, item) =>
-              soma + (Number(item.valor) || 0),
+            (soma, item) => soma + (Number(item.valor) || 0),
             0
           ),
         },
@@ -299,9 +618,7 @@ export default function HistoricoGeral({
     filtrados.forEach((registro) => {
       const chave = String(registro.data || "").slice(0, 7);
 
-      let grupo = meses.find(
-        (item) => item.chave === chave
-      );
+      let grupo = meses.find((item) => item.chave === chave);
 
       if (!grupo) {
         const [ano, mes] = chave.split("-");
@@ -328,584 +645,569 @@ export default function HistoricoGeral({
     return meses;
   }, [filtrados, ordem]);
 
-  const totais = useMemo(() => {
-    return doPeriodo.reduce(
-      (resumo, registro) => {
-        const chave =
-          registro.tipo === "moto" ? "motos" : "capacetes";
+  /* A faixa do mês só ajuda quando a lista tem mais de um mês. */
+  const mostrarGrupos = grupos.length > 1;
 
-        return {
-          ...resumo,
-          geral: resumo.geral + registro.valor,
-          [chave]: resumo[chave] + registro.valor,
-          [`qtd_${chave}`]: resumo[`qtd_${chave}`] + 1,
-          lucro:
-            resumo.lucro +
-            (typeof registro.lucro === "number"
-              ? registro.lucro
-              : 0),
-          qtd_repasse:
-            resumo.qtd_repasse + (registro.repasse ? 1 : 0),
-          repasse:
-            resumo.repasse +
-            (registro.repasse ? registro.valor : 0),
-        };
-      },
+  /*
+   * Os números do topo seguem a seleção da tela inteira:
+   * período, categoria e busca. As contas são as mesmas de
+   * antes (lucro = venda - compra - gastos; repasse fora).
+   */
+  const totais = useMemo(() => {
+    return filtrados.reduce(
+      (resumo, registro) => ({
+        geral: resumo.geral + registro.valor,
+        qtdMotos: resumo.qtdMotos + (registro.tipo === "moto" ? 1 : 0),
+        qtdCapacetes:
+          resumo.qtdCapacetes + (registro.tipo === "capacete" ? 1 : 0),
+        lucro:
+          resumo.lucro +
+          (typeof registro.lucro === "number" ? registro.lucro : 0),
+        qtdRepasse: resumo.qtdRepasse + (registro.repasse ? 1 : 0),
+        repasse: resumo.repasse + (registro.repasse ? registro.valor : 0),
+      }),
       {
         geral: 0,
-        motos: 0,
-        capacetes: 0,
-        qtd_motos: 0,
-        qtd_capacetes: 0,
+        qtdMotos: 0,
+        qtdCapacetes: 0,
         lucro: 0,
-        qtd_repasse: 0,
+        qtdRepasse: 0,
         repasse: 0,
-      } as Record<string, number>
+      }
     );
-  }, [doPeriodo]);
+  }, [filtrados]);
 
-  const totalFiltrado = filtrados.reduce(
-    (soma, registro) => soma + registro.valor,
-    0
-  );
+  const temFiltro = filtro !== "todos" || busca.trim() !== "";
+
+  function alternarDetalhes(chave: string) {
+    setAberta((atual) => (atual === chave ? null : chave));
+  }
+
+  /* Clique na linha abre os detalhes; botão e link fazem o deles. */
+  function cliqueNaLinha(evento: EventoDeMouse, chave: string) {
+    if ((evento.target as HTMLElement).closest("a, button")) return;
+
+    alternarDetalhes(chave);
+  }
 
   return (
     <div className="w-full">
-      {/* NÚMEROS */}
+      {/* NÚMEROS DA SELEÇÃO */}
 
-      <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-xl border border-grafite-claro bg-grafite p-4">
-          <p className="text-xs text-texto-suave">
-            Total vendido
-          </p>
+      <section
+        aria-label="Números da seleção"
+        className="mb-5 grid gap-3 sm:grid-cols-2 sm:gap-4"
+      >
+        <div className={estilo.cartao}>
+          <span className={estilo.cartaoIcone} aria-hidden="true">
+            <ShoppingCart size={24} />
+          </span>
 
-          <p className="mt-1 text-2xl font-bold text-dourado">
-            {formatarMoeda(totais.geral)}
-          </p>
-
-          <p className="mt-1 text-xs text-texto-suave">
-            {doPeriodo.length} venda
-            {doPeriodo.length === 1 ? "" : "s"}{" "}
-            {periodoTodo
-              ? "no total"
-              : `em ${nomesMeses[mes - 1]}`}
-          </p>
-        </div>
-
-        <div className="rounded-xl border border-dourado/50 bg-grafite p-4">
-          <p className="text-xs text-texto-suave">
-            Lucro nas motos
-          </p>
-
-          <p
-            className={`mt-1 text-2xl font-bold ${
-              totais.lucro >= 0
-                ? "text-green-400"
-                : "text-red-400"
-            }`}
-          >
-            {formatarMoeda(totais.lucro)}
-          </p>
-
-          <p className="mt-1 text-xs text-texto-suave">
-            Venda menos compra e gastos
-          </p>
-
-          {totais.qtd_repasse > 0 && (
-            <p className="mt-1 text-xs text-texto-suave">
-              Fora do lucro: {totais.qtd_repasse} venda
-              {totais.qtd_repasse === 1 ? "" : "s"} da loja{" "}
-              {LOJA_PARCEIRA} ({formatarMoeda(totais.repasse)},
-              repassado)
+          <div className="min-w-0">
+            <p className={estilo.cartaoRotulo}>
+              {periodoTodo ? "Vendas no total" : "Vendas no período"}
             </p>
-          )}
+            <p className={estilo.cartaoValor}>{filtrados.length}</p>
+            <p className={estilo.cartaoExtra}>
+              {plural(totais.qtdMotos, "moto", "motos")} ·{" "}
+              {plural(totais.qtdCapacetes, "capacete", "capacetes")}
+              {" · "}
+              {nomeDoPeriodo}
+            </p>
+          </div>
         </div>
 
-        <div className="rounded-xl border border-grafite-claro bg-grafite p-4">
-          <p className="flex items-center gap-2 text-xs text-texto-suave">
-            <Bike size={14} />
-            Motos
-          </p>
+        <div className={estilo.cartao}>
+          <span className={estilo.cartaoIcone} aria-hidden="true">
+            <Coins size={24} />
+          </span>
 
-          <p className="mt-1 text-2xl font-bold text-texto">
-            {formatarMoeda(totais.motos)}
-          </p>
-
-          <p className="mt-1 text-xs text-texto-suave">
-            {totais.qtd_motos} venda
-            {totais.qtd_motos === 1 ? "" : "s"}
-          </p>
-        </div>
-
-        <div className="rounded-xl border border-grafite-claro bg-grafite p-4">
-          <p className="flex items-center gap-2 text-xs text-texto-suave">
-            <HardHat size={14} />
-            Capacetes (venda de balcão)
-          </p>
-
-          <p className="mt-1 text-2xl font-bold text-texto">
-            {formatarMoeda(totais.capacetes)}
-          </p>
-
-          <p className="mt-1 text-xs text-texto-suave">
-            {totais.qtd_capacetes} venda
-            {totais.qtd_capacetes === 1 ? "" : "s"}
-          </p>
-        </div>
-      </div>
-
-      {/* FILTROS */}
-
-      {/* PERÍODO */}
-
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <select
-          value={mes}
-          onChange={(e) => {
-            setMes(Number(e.target.value));
-            setPeriodoTodo(false);
-          }}
-          disabled={periodoTodo}
-          className="rounded-lg border border-grafite-claro bg-grafite px-3 py-2 text-sm text-texto outline-none transition focus:border-dourado disabled:opacity-50"
-        >
-          {nomesMeses.map((nome, indice) => (
-            <option key={nome} value={indice + 1}>
-              {nome}
-            </option>
-          ))}
-        </select>
-
-        <select
-          value={ano}
-          onChange={(e) => {
-            setAno(Number(e.target.value));
-            setPeriodoTodo(false);
-          }}
-          disabled={periodoTodo}
-          className="rounded-lg border border-grafite-claro bg-grafite px-3 py-2 text-sm text-texto outline-none transition focus:border-dourado disabled:opacity-50"
-        >
-          {Array.from(
-            { length: 5 },
-            (_, i) => hoje.getFullYear() - i
-          ).map((item) => (
-            <option key={item} value={item}>
-              {item}
-            </option>
-          ))}
-        </select>
-
-        <button
-          type="button"
-          onClick={() =>
-            setPeriodoTodo((atual) => !atual)
-          }
-          className={`rounded-lg border px-3 py-2 text-sm font-semibold transition ${
-            periodoTodo
-              ? "border-dourado bg-dourado text-preto"
-              : "border-grafite-claro text-texto-suave hover:border-dourado hover:text-dourado"
-          }`}
-        >
-          Todos os meses
-        </button>
-      </div>
-
-      <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-wrap gap-2">
-          {filtros.map((item) => {
-            const ativo = filtro === item.chave;
-
-            return (
-              <button
-                key={item.chave}
-                type="button"
-                onClick={() => setFiltro(item.chave)}
-                className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
-                  ativo
-                    ? "bg-dourado text-preto"
-                    : "border border-grafite-claro text-texto-suave hover:border-dourado hover:text-dourado"
-                }`}
+          <div className="min-w-0">
+            <p className={estilo.cartaoRotulo}>Total vendido</p>
+            <p className={estilo.cartaoValor}>{formatarMoeda(totais.geral)}</p>
+            <p className={estilo.cartaoExtra}>
+              Lucro nas motos{" "}
+              <span
+                className={
+                  totais.lucro >= 0 ? estilo.txtPositivo : estilo.txtNegativo
+                }
               >
-                {item.nome}
-              </button>
-            );
-          })}
+                {formatarMoeda(totais.lucro)}
+              </span>{" "}
+              (venda menos compra e gastos)
+            </p>
 
-          <span className="mx-1 hidden w-px self-stretch bg-grafite-claro sm:block" />
+            {totais.qtdRepasse > 0 && (
+              <p className={estilo.cartaoExtra}>
+                Fora do lucro: {plural(totais.qtdRepasse, "venda", "vendas")}{" "}
+                da loja {LOJA_PARCEIRA} ({formatarMoeda(totais.repasse)},
+                repassado)
+              </p>
+            )}
+          </div>
+        </div>
+      </section>
 
-          {(
-            [
-              { chave: "venda", nome: "Por data da venda" },
-              { chave: "registro", nome: "Por ordem de cadastro" },
-            ] as const
-          ).map((item) => (
+      {/* FILTROS: categoria, período, ordem e busca num lugar só */}
+
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <div className={estilo.segmento} role="group" aria-label="Categoria">
+          {filtros.map((item) => (
             <button
               key={item.chave}
               type="button"
-              onClick={() => setOrdem(item.chave)}
-              className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
-                ordem === item.chave
-                  ? "bg-dourado text-preto"
-                  : "border border-grafite-claro text-texto-suave hover:border-dourado hover:text-dourado"
-              }`}
+              aria-pressed={filtro === item.chave}
+              onClick={() => setFiltro(item.chave)}
+              className={filtro === item.chave ? estilo.segmentoAtivo : ""}
             >
               {item.nome}
             </button>
           ))}
         </div>
 
-        <div className="relative w-full lg:max-w-sm">
-          <Search
-            size={17}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-texto-suave"
-          />
+        <span className={`${estilo.divisor} hidden lg:block`} />
 
+        <label className={`${estilo.seletor} w-full sm:w-auto`}>
+          <CalendarDays size={17} aria-hidden="true" />
+          <span className="sr-only">Período</span>
+          <select
+            value={periodo}
+            onChange={(e) => setPeriodo(e.target.value)}
+            className={estilo.campo}
+          >
+            <option value="todos">Todos os meses</option>
+
+            {opcoesDePeriodo.map((grupo) => (
+              <optgroup key={grupo.ano} label={String(grupo.ano)}>
+                {grupo.meses.map((opcao) => (
+                  <option key={opcao.valor} value={opcao.valor}>
+                    {opcao.nome}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+          <ChevronDown size={16} className={estilo.seletorSeta} aria-hidden="true" />
+        </label>
+
+        <label className={`${estilo.seletor} w-full sm:w-auto`}>
+          <ArrowUpDown size={17} aria-hidden="true" />
+          <span className="sr-only">Ordenar</span>
+          <select
+            value={ordem}
+            onChange={(e) => setOrdem(e.target.value as Ordem)}
+            className={estilo.campo}
+          >
+            {ordens.map((item) => (
+              <option key={item.chave} value={item.chave}>
+                {item.nome}
+              </option>
+            ))}
+          </select>
+          <ChevronDown size={16} className={estilo.seletorSeta} aria-hidden="true" />
+        </label>
+
+        <div className={`${estilo.busca} w-full min-w-[220px] flex-1`}>
+          <Search size={17} className={estilo.buscaIcone} aria-hidden="true" />
           <input
+            type="search"
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
-            placeholder="Buscar por cliente, produto, placa ou vendedor"
-            className="w-full rounded-lg border border-grafite-claro bg-grafite py-2.5 pl-10 pr-4 text-sm text-texto outline-none transition focus:border-dourado"
+            placeholder="Buscar nesta lista..."
+            aria-label="Buscar por cliente, produto, placa ou vendedor"
+            title="Busca por cliente, produto, placa ou vendedor"
+            className="h-11 w-full pl-10 pr-4 text-sm"
           />
         </div>
       </div>
 
-      {/* RESULTADO DO FILTRO */}
+      {/* LISTA */}
 
-      {(filtro !== "todos" || busca.trim()) && (
-        <p className="mb-3 text-sm text-texto-suave">
-          Mostrando{" "}
-          <strong className="text-texto">
-            {filtrados.length}
-          </strong>{" "}
-          de {doPeriodo.length} · total{" "}
-          <strong className="text-dourado">
-            {formatarMoeda(totalFiltrado)}
-          </strong>
-        </p>
-      )}
+      <div className={estilo.lista}>
+        {filtrados.length === 0 ? (
+          <p className={estilo.vazio}>
+            {doPeriodo.length === 0
+              ? periodoTodo
+                ? "Nenhuma venda registrada ainda."
+                : `Nenhuma venda em ${nomeDoPeriodo}.`
+              : "Nenhuma venda encontrada com esse filtro."}
+          </p>
+        ) : (
+          <>
+            {/* COMPUTADOR: tabela */}
 
-      {/* VAZIO */}
+            <div className={`${estilo.rolagem} hidden lg:block`}>
+              <table className={estilo.tabela}>
+                <thead>
+                  <tr>
+                    <th className={estilo.encolher}>Data da venda</th>
+                    <th>Item</th>
+                    <th>Cliente</th>
+                    <th className={`${estilo.encolher} ${estilo.colVendedor}`}>
+                      Vendedor
+                    </th>
+                    <th className={estilo.encolher}>Valor</th>
+                    <th className={estilo.encolher}>Lucro</th>
+                    <th className={estilo.encolher}>Pagamento</th>
+                    <th className={estilo.encolher}>Ações</th>
+                  </tr>
+                </thead>
 
-      {filtrados.length === 0 && (
-        <div className="rounded-xl border border-grafite-claro bg-grafite p-8 text-center text-sm text-texto-suave">
-          {doPeriodo.length === 0
-            ? "Nenhuma venda registrada ainda."
-            : "Nenhuma venda encontrada com esse filtro."}
-        </div>
-      )}
+                <tbody>
+                  {grupos.map((grupo) => (
+                    <Fragment key={grupo.chave}>
+                      {mostrarGrupos && (
+                        <tr className={estilo.grupo}>
+                          <td colSpan={8}>
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                              <span className={estilo.txtGrupo}>
+                                {grupo.titulo}
+                              </span>
+                              <span className={estilo.txtSuave}>
+                                {plural(grupo.itens.length, "venda", "vendas")}{" "}
+                                · {formatarMoeda(grupo.total)}
+                              </span>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
 
-      {/* TABELA */}
+                      {grupo.itens.map((registro) => {
+                        const chave = `${registro.tipo}-${registro.id}`;
+                        const estaAberta = aberta === chave;
+                        const legenda = legendaDoPagamento(registro);
 
-      {filtrados.length > 0 && (
-        <div className="overflow-x-auto rounded-xl border border-grafite-claro bg-grafite">
-          <table className="w-full sm:min-w-[1100px] text-sm tabela-em-cartao">
-            <thead className="border-b border-grafite-claro bg-preto text-left text-texto-suave">
-              <tr>
-                <th className="px-4 py-3">Data</th>
-                <th className="px-4 py-3">Tipo</th>
-                <th className="px-4 py-3">Item</th>
-                <th className="px-4 py-3">Cliente</th>
-                <th className="px-4 py-3">Vendedor</th>
-                <th className="px-4 py-3 text-right">Valor</th>
-                <th className="px-4 py-3 text-right">Lucro</th>
-                <th className="px-4 py-3">Pagamento</th>
-                <th className="px-4 py-3 text-center">Ações</th>
-              </tr>
-            </thead>
+                        return (
+                          <Fragment key={chave}>
+                            <tr
+                              onClick={(e) => cliqueNaLinha(e, chave)}
+                              className={`${estilo.linha} ${
+                                estaAberta ? estilo.linhaAberta : ""
+                              }`}
+                            >
+                              <td className={estilo.encolher}>
+                                <span className={estilo.txtData}>
+                                  {dataBrasil(registro.data)}
+                                </span>
+                                {ordem === "registro" &&
+                                  registro.registradoEm && (
+                                    <span className={`${estilo.txtSuave} block`}>
+                                      cad.{" "}
+                                      {cadastradaEm(registro.registradoEm).slice(0, 5)}
+                                    </span>
+                                  )}
+                              </td>
 
-            <tbody>
+                              <td className={estilo.itemCelula}>
+                                <div className="flex min-w-0 items-center gap-2.5">
+                                  <SeloTipo tipo={registro.tipo} />
+
+                                  <button
+                                    type="button"
+                                    onClick={() => alternarDetalhes(chave)}
+                                    aria-expanded={estaAberta}
+                                    className="flex min-w-0 items-center gap-1.5 text-left"
+                                    title="Ver detalhes da venda"
+                                  >
+                                    <span className={estilo.txtItem}>
+                                      {registro.titulo}
+                                    </span>
+                                    <ChevronDown
+                                      size={16}
+                                      className={`${estilo.seta} ${
+                                        estaAberta ? estilo.setaAberta : ""
+                                      }`}
+                                    />
+                                  </button>
+                                </div>
+
+                                {registro.extra && (
+                                  <span className={estilo.extra}>
+                                    <HardHat size={11} />
+                                    {registro.extra}
+                                  </span>
+                                )}
+                              </td>
+
+                              <td className={estilo.clienteCelula}>
+                                <span className={estilo.txtCliente}>
+                                  {registro.cliente}
+                                </span>
+                                {registro.vendedor && (
+                                  <span
+                                    className={`${estilo.txtVendedor} ${estilo.vendedorNaLinha}`}
+                                  >
+                                    {registro.vendedor}
+                                  </span>
+                                )}
+                              </td>
+
+                              <td
+                                className={`${estilo.encolher} ${estilo.colVendedor}`}
+                              >
+                                <span className={estilo.txtVendedor}>
+                                  {registro.vendedor || "-"}
+                                </span>
+                              </td>
+
+                              <td className={estilo.encolher}>
+                                <span className={estilo.txtValor}>
+                                  {formatarMoeda(registro.valor)}
+                                </span>
+                              </td>
+
+                              <td className={estilo.encolher}>
+                                <TextoLucro registro={registro} />
+                              </td>
+
+                              <td className={estilo.encolher}>
+                                <span className={estilo.pagamento}>
+                                  {registro.pagamento || "-"}
+                                </span>
+                                {legenda && (
+                                  <span className={`${estilo.txtSuave} mt-1 block`}>
+                                    {legenda}
+                                  </span>
+                                )}
+                              </td>
+
+                              <td className={estilo.encolher}>
+                                <BotoesDaLinha
+                          registro={registro}
+                          menuAberto={menu?.chave === chave}
+                          aoAbrirMenu={(evento) =>
+                            alternarMenu(evento, chave, registro)
+                          }
+                        />
+                              </td>
+                            </tr>
+
+                            {estaAberta && (
+                              <tr className={estilo.detalhesLinha}>
+                                <td colSpan={8} className="!px-5 !py-4">
+                                  <Detalhes registro={registro} />
+                                </td>
+                              </tr>
+                            )}
+                          </Fragment>
+                        );
+                      })}
+                    </Fragment>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* CELULAR E TABLET: cartões */}
+
+            <div className="lg:hidden">
               {grupos.map((grupo) => (
                 <Fragment key={grupo.chave}>
-                <tr className="border-b border-grafite-claro bg-preto/60">
-                  <td colSpan={8} className="px-4 py-2.5">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <span className="text-sm font-bold text-dourado">
-                        {grupo.titulo}
-                      </span>
-
-                      <span className="text-xs text-texto-suave">
-                        {grupo.itens.length} venda
-                        {grupo.itens.length === 1 ? "" : "s"} ·{" "}
-                        <strong className="text-texto">
-                          {formatarMoeda(grupo.total)}
-                        </strong>
-                      </span>
-                    </div>
-                  </td>
-                </tr>
-
-                {grupo.itens.map((registro) => {
-                const chave = `${registro.tipo}-${registro.id}`;
-                const temFicha = Boolean(registro.ficha);
-                const estaAberta = aberta === chave;
-
-                return (
-                <Fragment key={chave}>
-                <tr
-                  onClick={(e) => {
-                    if (!temFicha) return;
-
-                    /* Botão e link da linha fazem o deles, sem abrir a ficha. */
-                    if ((e.target as HTMLElement).closest("a, button")) return;
-
-                    setAberta(estaAberta ? null : chave);
-                  }}
-                  className={`border-b border-grafite-claro last:border-b-0 hover:bg-preto/40 ${
-                    temFicha ? "cursor-pointer" : ""
-                  } ${estaAberta ? "bg-preto/40" : ""}`}
-                >
-                  <td className="whitespace-nowrap px-4 py-3">
-                    {dataBrasil(registro.data)}
-
-                    {registro.hora && (
-                      <span className="block text-xs text-texto-suave">
-                        {registro.hora}
-                      </span>
-                    )}
-
-                    {ordem === "registro" &&
-                      registro.registradoEm && (
-                        <span className="mt-1 block text-xs text-dourado">
-                          cadastrada{" "}
-                          {new Date(
-                            registro.registradoEm
-                          ).toLocaleString("pt-BR", {
-                            timeZone: "America/Sao_Paulo",
-                            day: "2-digit",
-                            month: "2-digit",
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}
-                        </span>
-                      )}
-                  </td>
-
-                  <td data-rotulo="Tipo" className="px-4 py-3">
-                    <span
-                      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-lg border px-2 py-1 text-xs font-semibold ${
-                        registro.tipo === "moto"
-                          ? "border-sky-700 bg-sky-950/40 text-sky-300"
-                          : "border-purple-700 bg-purple-950/40 text-purple-300"
-                      }`}
+                  {mostrarGrupos && (
+                    <div
+                      className={`${estilo.grupoCelular} flex flex-wrap items-center justify-between gap-2`}
                     >
-                      {registro.tipo === "moto" ? (
-                        <Bike size={13} />
-                      ) : (
-                        <HardHat size={13} />
-                      )}
-
-                      {registro.tipo === "moto"
-                        ? "Moto"
-                        : "Capacete"}
-                    </span>
-                  </td>
-
-                  <td data-rotulo="Item" className="px-4 py-3">
-                    <div className="flex items-center gap-1.5 font-semibold text-white">
-                      {registro.titulo}
-
-                      {temFicha && (
-                        <ChevronDown
-                          size={15}
-                          className={`shrink-0 text-dourado transition ${
-                            estaAberta ? "rotate-180" : ""
-                          }`}
-                        />
-                      )}
-                    </div>
-
-                    {registro.detalhe && (
-                      <div className="text-xs text-texto-suave">
-                        {/*
-                          * Cada pedaço inteiro.
-                          *
-                          * O detalhe é uma linha só - "MOTO-0051 ·
-                          * 2019 · PRETA · GGW-4E22" -, e no celular
-                          * ela dobra. O navegador escolhe dobrar no
-                          * hífen, e a placa saía partida: "GGW-" numa
-                          * linha e "4E22" na outra. Separando os
-                          * pedaços aqui, a dobra só pode acontecer
-                          * entre eles.
-                          */}
-                        {registro.detalhe
-                          .split(" · ")
-                          .map((pedaco, posicao) => (
-                            <Fragment key={pedaco + posicao}>
-                              {posicao > 0 ? " · " : ""}
-                              <span className="whitespace-nowrap">
-                                {pedaco}
-                              </span>
-                            </Fragment>
-                          ))}
-                      </div>
-                    )}
-
-                    {registro.extra && (
-                      <div className="mt-1 inline-flex items-center gap-1 rounded border border-purple-800/60 px-1.5 py-0.5 text-[11px] text-purple-300">
-                        <HardHat size={11} />
-                        {registro.extra}
-                      </div>
-                    )}
-                  </td>
-
-                  <td data-rotulo="Cliente" className="px-4 py-3">
-                    <div className="text-white">
-                      {registro.cliente}
-                    </div>
-
-                    {registro.contato && (
-                      <div className="text-xs text-texto-suave">
-                        {registro.contato}
-                      </div>
-                    )}
-
-                    {registro.telefone && (
-                      <div className="mt-1">
-                        <BotaoWhatsapp
-                          telefone={registro.telefone}
-                          nome={registro.cliente}
-                        />
-                      </div>
-                    )}
-                  </td>
-
-                  <td data-rotulo="Vendedor" className="px-4 py-3 font-semibold text-dourado">
-                    {registro.vendedor || "-"}
-                  </td>
-
-                  <td data-rotulo="Valor" className="whitespace-nowrap px-4 py-3 text-right font-semibold text-white">
-                    {formatarMoeda(registro.valor)}
-                  </td>
-
-                  <td data-rotulo="Lucro"
-                    className={`whitespace-nowrap px-4 py-3 text-right font-semibold ${
-                      typeof registro.lucro !== "number"
-                        ? "text-texto-suave"
-                        : registro.lucro >= 0
-                        ? "text-green-400"
-                        : "text-red-400"
-                    }`}
-                  >
-                    {typeof registro.lucro === "number"
-                      ? formatarMoeda(registro.lucro)
-                      : registro.repasse
-                        ? `Repasse ${LOJA_PARCEIRA}`
-                        : "-"}
-
-                    {typeof registro.lucro === "number" && (
-                      <span className="mt-1 block text-xs font-normal text-texto-suave">
-                        compra{" "}
-                        {formatarMoeda(
-                          registro.custoCompra || 0
-                        )}
-                        <br />
-                        gastos{" "}
-                        {formatarMoeda(registro.gastos || 0)}
+                      <span className={estilo.txtGrupo}>{grupo.titulo}</span>
+                      <span className={estilo.txtSuave}>
+                        {plural(grupo.itens.length, "venda", "vendas")} ·{" "}
+                        {formatarMoeda(grupo.total)}
                       </span>
-                    )}
-                  </td>
-
-                  <td data-rotulo="Pagamento" className="px-4 py-3">
-                    <div className="text-texto">
-                      {registro.pagamento || "-"}
                     </div>
+                  )}
 
-                    {registro.observacaoPagamento && (
-                      <div className="text-xs text-texto-suave">
-                        {registro.observacaoPagamento}
-                      </div>
-                    )}
-                  </td>
+                  {grupo.itens.map((registro) => {
+                    const chave = `${registro.tipo}-${registro.id}`;
+                    const estaAberta = aberta === chave;
+                    const legenda = legendaDoPagamento(registro);
 
-                  <td className="px-4 py-3">
-                    <div className="flex flex-wrap items-center justify-center gap-2">
-                      {registro.tipo === "moto" ? (
-                        <>
-                          <Link
-                            href={`/vendas/${registro.id}`}
-                            className="inline-flex items-center gap-2 rounded-lg border border-dourado px-3 py-2 text-xs font-semibold text-dourado transition hover:bg-dourado hover:text-preto"
-                          >
-                            <Pencil size={14} />
-                            Editar
-                          </Link>
+                    return (
+                      <article
+                        key={chave}
+                        className={`${estilo.cartaoVenda} ${
+                          estaAberta ? estilo.cartaoVendaAberto : ""
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex min-w-0 flex-wrap items-center gap-2">
+                            <SeloTipo tipo={registro.tipo} />
+                            <span className={estilo.txtData}>
+                              {dataBrasil(registro.data)}
+                            </span>
+                          </div>
 
-                          <a
-                            href={`/documentos/contrato-venda/${registro.id}`}
-                            className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg bg-dourado px-3 py-2 text-xs font-bold text-preto transition hover:bg-dourado-claro"
-                          >
-                            <FileText size={14} />
-                            Gerar Contrato
-                          </a>
-
-                          {/* Pedido de avaliação no Google, direto da
-                              lista (pedido de 03/12/2026). */}
-                          <PedirAvaliacao
-                            cliente={registro.cliente}
-                            telefone={registro.telefone || ""}
-                            compacto
-                          />
-                        </>
-                      ) : (
-                        <>
-                          <Link
-                            href={`/capacetes/vendas/${registro.id}`}
-                            className="inline-flex items-center gap-2 rounded-lg border border-dourado px-3 py-2 text-xs font-semibold text-dourado transition hover:bg-dourado hover:text-preto"
-                          >
-                            <Pencil size={14} />
-                            Ver
-                          </Link>
-
-                          <Link
-                            href={`/recibos/capacete/${registro.id}`}
-                            className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg bg-dourado px-3 py-2 text-xs font-bold text-preto transition hover:bg-dourado-claro"
-                          >
-                            <FileText size={14} />
-                            Gerar Recibo
-                          </Link>
-                        </>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-
-                {estaAberta && registro.ficha && (
-                  <tr className="border-b border-grafite-claro bg-preto/60">
-                    <td colSpan={9} className="px-4 py-4">
-                      {/* section, e não div: no celular a tabela vira cartão
-                          e o CSS dela mexe em todo "td > div". */}
-                      <section className="w-full text-left font-normal">
-                      <div className="grid gap-4 md:grid-cols-2">
-                        <BlocoFicha
-                          titulo="Cliente"
-                          linhas={registro.ficha.cliente}
-                        />
-
-                        <BlocoFicha
-                          titulo="Moto"
-                          linhas={registro.ficha.moto}
-                        />
-                      </div>
-
-                      <BlocoGarantia ate={registro.ficha.garantiaAte} />
-
-                      {registro.ficha.observacoes && (
-                        <p className="mt-4 whitespace-pre-line rounded-xl border border-grafite-claro bg-grafite p-4 text-sm text-texto">
-                          <span className="mb-1 block text-xs font-bold uppercase tracking-wider text-dourado">
-                            Observações da venda
+                          <span className={estilo.txtValor}>
+                            {formatarMoeda(registro.valor)}
                           </span>
-                          {registro.ficha.observacoes}
+                        </div>
+
+                        <p className={`${estilo.txtItem} mt-2 text-[15px]`}>
+                          {registro.titulo}
                         </p>
-                      )}
-                      </section>
-                    </td>
-                  </tr>
-                )}
-                </Fragment>
-                );
-                })}
+
+                        {registro.extra && (
+                          <span className={estilo.extra}>
+                            <HardHat size={11} />
+                            {registro.extra}
+                          </span>
+                        )}
+
+                        <p className="mt-1 text-sm">
+                          <span className={estilo.txtCliente}>
+                            {registro.cliente}
+                          </span>
+                          {registro.vendedor && (
+                            <>
+                              <span className={estilo.txtSuave}> · </span>
+                              <span className={estilo.txtVendedor}>
+                                {registro.vendedor}
+                              </span>
+                            </>
+                          )}
+                        </p>
+
+                        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex min-w-0 flex-wrap items-center gap-2">
+                            <span className={estilo.pagamento}>
+                              {registro.pagamento || "-"}
+                            </span>
+                            {legenda && (
+                              <span className={estilo.txtSuave}>{legenda}</span>
+                            )}
+                          </div>
+
+                          <span className="text-sm">
+                            <span className={estilo.txtSuave}>Lucro </span>
+                            <TextoLucro registro={registro} />
+                          </span>
+                        </div>
+
+                        <div className="mt-3 flex items-center justify-between gap-2">
+                          <button
+                            type="button"
+                            onClick={() => alternarDetalhes(chave)}
+                            aria-expanded={estaAberta}
+                            className={estilo.abrir}
+                          >
+                            {estaAberta ? "Fechar detalhes" : "Ver detalhes"}
+                            <ChevronDown
+                              size={16}
+                              className={`${estilo.seta} ${
+                                estaAberta ? estilo.setaAberta : ""
+                              }`}
+                            />
+                          </button>
+
+                          <BotoesDaLinha
+                          registro={registro}
+                          menuAberto={menu?.chave === chave}
+                          aoAbrirMenu={(evento) =>
+                            alternarMenu(evento, chave, registro)
+                          }
+                        />
+                        </div>
+
+                        {estaAberta && (
+                          <div className="mt-3">
+                            <Detalhes registro={registro} />
+                          </div>
+                        )}
+                      </article>
+                    );
+                  })}
                 </Fragment>
               ))}
-            </tbody>
-          </table>
+            </div>
+          </>
+        )}
+
+        {filtrados.length > 0 && (
+          <p className={estilo.rodape}>
+            {plural(filtrados.length, "venda", "vendas")}{" "}
+            {periodoTodo ? "no total" : "no período"}
+            {temFiltro && ` (de ${doPeriodo.length} sem o filtro)`} · total{" "}
+            {formatarMoeda(totais.geral)}
+          </p>
+        )}
+      </div>
+
+      {/* MENU "..." (um só, posicionado no botão que abriu) */}
+
+      {menu && (
+        <div
+          data-menu-vendas
+          role="menu"
+          className={estilo.menu}
+          style={{ top: menu.topo, right: menu.direita }}
+        >
+          {menu.registro.tipo === "moto" ? (
+            <>
+              <Link
+                role="menuitem"
+                href={`/vendas/${menu.registro.id}`}
+                onClick={fecharMenu}
+              >
+                <Pencil size={16} />
+                Editar venda
+              </Link>
+
+              <a
+                role="menuitem"
+                href={`/documentos/contrato-venda/${menu.registro.id}`}
+                onClick={fecharMenu}
+              >
+                <FileText size={16} />
+                Gerar contrato
+              </a>
+
+              {(() => {
+                const { numero, link } = linkPedirAvaliacao(
+                  menu.registro.cliente,
+                  menu.registro.telefone || ""
+                );
+
+                return (
+                  <>
+                    <a
+                      role="menuitem"
+                      href={link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={fecharMenu}
+                    >
+                      <Star size={16} />
+                      Pedir avaliação no Google
+                    </a>
+
+                    {!numero && (
+                      <p className={estilo.menuDica}>
+                        Venda sem telefone: o WhatsApp vai pedir o contato.
+                      </p>
+                    )}
+                  </>
+                );
+              })()}
+            </>
+          ) : (
+            <>
+              <Link
+                role="menuitem"
+                href={`/capacetes/vendas/${menu.registro.id}`}
+                onClick={fecharMenu}
+              >
+                <Eye size={16} />
+                Ver venda
+              </Link>
+
+              <Link
+                role="menuitem"
+                href={`/recibos/capacete/${menu.registro.id}`}
+                onClick={fecharMenu}
+              >
+                <FileText size={16} />
+                Gerar recibo
+              </Link>
+            </>
+          )}
         </div>
       )}
     </div>

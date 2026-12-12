@@ -1,0 +1,666 @@
+/*
+ * Tela de Vendas (histórico) no mesmo desenho do dashboard:
+ * preto/grafite com destaque dourado.
+ *
+ * O tema geral (blackout-brand-final.css e v4-sistema.css) pinta
+ * td, th, select e input com !important. Por isso as cores daqui
+ * ficam em classes próprias, também com !important, e as caixas
+ * não usam "rounded-xl border" do Tailwind (o tema mexe em tudo
+ * que estiver dentro delas).
+ */
+
+.vendas {
+  color: #e8eaed;
+}
+
+.eyebrow {
+  color: #e0b129 !important;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.titulo {
+  color: #f6f6f7 !important;
+  font-size: clamp(1.7rem, 4vw, 2.3rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.subtitulo {
+  color: #9b9ba3 !important;
+  font-size: 13px;
+}
+
+/* ---------- Botões do cabeçalho ---------- */
+
+.vendas a.botaoEscuro,
+.vendas a.botaoOuro {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 16px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 700 !important;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.vendas a.botaoEscuro {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #0f1012;
+  color: #f1f3f5 !important;
+}
+
+.vendas a.botaoEscuro:hover {
+  border-color: rgba(224, 177, 41, 0.55);
+  color: #e0b129 !important;
+}
+
+.vendas a.botaoOuro {
+  border: 1px solid #e0b129;
+  background: #e0b129;
+  color: #0b0b0c !important;
+}
+
+.vendas a.botaoOuro:hover {
+  background: #ecc03f;
+}
+
+/* ---------- Os dois números do topo ---------- */
+
+.cartao {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 20px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  background: #0f1012;
+}
+
+.cartaoIcone {
+  display: grid;
+  flex-shrink: 0;
+  width: 52px;
+  height: 52px;
+  place-items: center;
+  border-radius: 13px;
+  background: rgba(224, 177, 41, 0.12);
+  color: #e0b129;
+}
+
+.cartaoRotulo {
+  color: #c9c9cf !important;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.cartaoValor {
+  margin-top: 4px;
+  color: #f6f6f7 !important;
+  font-size: clamp(1.5rem, 5vw, 2.1rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.cartaoExtra {
+  margin-top: 6px;
+  color: #8b8b93 !important;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+@media (max-width: 420px) {
+  .cartao {
+    gap: 12px;
+    padding: 14px;
+  }
+
+  .cartaoIcone {
+    width: 42px;
+    height: 42px;
+    border-radius: 11px;
+  }
+}
+
+/* ---------- Filtros ---------- */
+
+.segmento {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  background: #0f1012;
+}
+
+.vendas .segmento button {
+  min-height: 38px;
+  padding: 0 18px;
+  border-radius: 9px;
+  color: #d4d4d8 !important;
+  font-size: 14px;
+  font-weight: 600 !important;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.vendas .segmento button:hover {
+  color: #e0b129 !important;
+}
+
+.vendas .segmento button.segmentoAtivo {
+  background: #e0b129;
+  color: #0b0b0c !important;
+}
+
+.divisor {
+  align-self: stretch;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* Parece botão, é um select de verdade por baixo. */
+.seletor {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 12px 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  background: #0f1012;
+  color: #c9c9cf;
+  transition: border-color 0.15s ease;
+}
+
+.seletor:hover,
+.seletor:focus-within {
+  border-color: rgba(224, 177, 41, 0.55);
+}
+
+/*
+ * ":root [data-v4] select" pinta fundo e borda com !important.
+ * Aqui o select fica invisível dentro da moldura; precisa de mais
+ * peso que aquela regra.
+ */
+.vendas .seletor select.campo,
+.vendas .seletor select.campo:hover,
+.vendas .seletor select.campo:focus {
+  flex: 1;
+  min-width: 0;
+  appearance: none;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  outline: none;
+  min-height: 0 !important;
+  padding: 0 22px 0 0;
+  color: #f1f3f5 !important;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.seletor select option,
+.seletor select optgroup {
+  background: #111113;
+  color: #f1f3f5;
+}
+
+.seletorSeta {
+  position: absolute;
+  right: 12px;
+  pointer-events: none;
+}
+
+.busca {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.buscaIcone {
+  position: absolute;
+  left: 13px;
+  color: #8b8b93;
+  pointer-events: none;
+}
+
+/* ---------- Lista ---------- */
+
+.lista {
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  background: #0f1012;
+}
+
+.rolagem {
+  overflow-x: auto;
+}
+
+.tabela {
+  width: 100%;
+  min-width: 860px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+/* O tema pinta o cabeçalho de toda tabela (:root:root [data-v4]
+   main thead th); aqui ele segue a prévia: maior e sem caixa alta. */
+:root:root .vendas .tabela thead th {
+  padding: 14px 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+  background: #121315 !important;
+  color: #d4d4d8 !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+.tabela td {
+  padding: 14px 14px;
+  vertical-align: middle;
+}
+
+/* Colunas curtas encolhem até o conteúdo; a sobra fica com o Item. */
+.vendas .tabela .encolher {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.itemCelula {
+  min-width: 210px;
+}
+
+.clienteCelula {
+  min-width: 130px;
+}
+
+/*
+ * Em tela de notebook (até 1440px) o vendedor desce para baixo do
+ * cliente em vez de ter coluna própria: continua à vista e o nome
+ * da moto não fica espremido.
+ */
+.vendedorNaLinha {
+  display: none;
+}
+
+@media (max-width: 1439px) {
+  .vendas .tabela .colVendedor {
+    display: none;
+  }
+
+  .vendedorNaLinha {
+    display: block;
+    margin-top: 2px;
+    font-size: 12.5px;
+  }
+}
+
+.linha {
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+}
+
+.vendas .tabela tbody tr.linhaAberta,
+.vendas .tabela tbody tr.linhaAberta:hover {
+  background: rgba(224, 177, 41, 0.04) !important;
+}
+
+.vendas .tabela tbody tr.grupo,
+.vendas .tabela tbody tr.grupo:hover {
+  background: #0b0b0d !important;
+  cursor: default;
+}
+
+.vendas .tabela tbody tr.detalhesLinha,
+.vendas .tabela tbody tr.detalhesLinha:hover {
+  background: #0b0b0d !important;
+  cursor: default;
+}
+
+/* Cores do texto: em span próprio, porque o tema pinta o td. */
+.txtData {
+  color: #e4e4e7 !important;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.txtItem {
+  color: #f6f6f7 !important;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.txtCliente {
+  color: #e4e4e7 !important;
+}
+
+.txtVendedor {
+  color: #e0b129 !important;
+  font-weight: 700;
+}
+
+.txtValor {
+  color: #f6f6f7 !important;
+  font-weight: 800;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.txtPositivo,
+.txtNegativo,
+.txtNeutro {
+  font-weight: 800;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.txtPositivo {
+  color: #4ade80 !important;
+}
+
+.txtNegativo {
+  color: #ff6b70 !important;
+}
+
+.txtNeutro {
+  color: #8b8b93 !important;
+  font-weight: 600;
+}
+
+.txtSuave {
+  color: #8b8b93 !important;
+  font-size: 12px;
+}
+
+.txtGrupo {
+  color: #e0b129 !important;
+  font-weight: 800;
+}
+
+/* ---------- Selos ---------- */
+
+.tipo {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border: 1px solid;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tipoMoto {
+  border-color: rgba(56, 189, 248, 0.55);
+  background: rgba(14, 116, 144, 0.16);
+  color: #7dd3fc !important;
+}
+
+.tipoCapacete {
+  border-color: rgba(192, 132, 252, 0.55);
+  background: rgba(107, 33, 168, 0.18);
+  color: #d8b4fe !important;
+}
+
+.extra {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  padding: 1px 6px;
+  border: 1px solid rgba(192, 132, 252, 0.4);
+  border-radius: 6px;
+  color: #d8b4fe !important;
+  font-size: 11px;
+}
+
+.pagamento {
+  display: inline-block;
+  max-width: 100%;
+  padding: 3px 10px;
+  border: 1px solid rgba(224, 177, 41, 0.7);
+  border-radius: 8px;
+  background: rgba(224, 177, 41, 0.08);
+  color: #f1f3f5 !important;
+  font-size: 12.5px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Botões da linha ---------- */
+
+.vendas .botaoIcone {
+  display: inline-grid;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  background: #121315;
+  color: #e4e4e7 !important;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.vendas .botaoIcone:hover,
+.vendas .botaoIcone[aria-expanded='true'] {
+  border-color: rgba(224, 177, 41, 0.6);
+  color: #e0b129 !important;
+}
+
+.vendas a.botaoZap {
+  border-color: rgba(34, 197, 94, 0.55);
+  background: rgba(22, 101, 52, 0.35);
+  color: #4ade80 !important;
+}
+
+.vendas a.botaoZap:hover {
+  border-color: #22c55e;
+  background: rgba(22, 101, 52, 0.55);
+  color: #86efac !important;
+}
+
+.vendas .abrir {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  color: #e4e4e7 !important;
+  font-size: 13px;
+  font-weight: 600 !important;
+}
+
+.vendas .abrir:hover {
+  border-color: rgba(224, 177, 41, 0.6);
+  color: #e0b129 !important;
+}
+
+.seta {
+  flex-shrink: 0;
+  color: #e0b129;
+  transition: transform 0.15s ease;
+}
+
+.setaAberta {
+  transform: rotate(180deg);
+}
+
+/* ---------- Menu "..." ---------- */
+
+.menu {
+  position: fixed;
+  z-index: 60;
+  min-width: 220px;
+  padding: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  background: #121315;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+}
+
+.vendas .menu :is(a, button) {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: #e4e4e7 !important;
+  font-size: 14px;
+  font-weight: 600 !important;
+  text-align: left;
+}
+
+.vendas .menu :is(a, button):hover,
+.vendas .menu :is(a, button):focus-visible {
+  background: rgba(224, 177, 41, 0.1);
+  color: #e0b129 !important;
+}
+
+.menuDica {
+  padding: 2px 12px 6px;
+  color: #8b8b93 !important;
+  font-size: 11.5px;
+}
+
+/* ---------- Detalhes (abre ao clicar) ---------- */
+
+.detalhes {
+  display: grid;
+  gap: 14px;
+}
+
+.resumo {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+  gap: 10px;
+}
+
+.resumoItem {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  background: #121315;
+}
+
+.resumoRotulo {
+  display: block;
+  color: #8b8b93 !important;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.resumoValor {
+  display: block;
+  margin-top: 2px;
+  color: #f1f3f5 !important;
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.ficha {
+  padding: 14px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  background: #121315;
+}
+
+.fichaTitulo {
+  margin-bottom: 10px;
+  color: #e0b129 !important;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.fichaLinha {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 12px;
+  font-size: 13.5px;
+}
+
+.fichaLinha dt {
+  color: #8b8b93 !important;
+}
+
+.fichaLinha dd {
+  color: #f1f3f5 !important;
+  overflow-wrap: anywhere;
+}
+
+.garantia {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  background: #121315;
+  font-size: 14px;
+}
+
+.garantiaVigente {
+  border-color: rgba(34, 197, 94, 0.45);
+  background: rgba(22, 101, 52, 0.15);
+}
+
+/* ---------- Celular: cada venda um cartão ---------- */
+
+.cartaoVenda {
+  padding: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.cartaoVenda:first-child {
+  border-top: 0;
+}
+
+.cartaoVendaAberto {
+  background: rgba(224, 177, 41, 0.035);
+}
+
+.grupoCelular {
+  padding: 10px 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: #0b0b0d;
+}
+
+.rodape {
+  padding: 13px 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  background: #0c0d0f;
+  color: #a1a1aa !important;
+  font-size: 13.5px;
+}
+
+.vazio {
+  padding: 40px 16px;
+  color: #9b9ba3 !important;
+  font-size: 14px;
+  text-align: center;
+}

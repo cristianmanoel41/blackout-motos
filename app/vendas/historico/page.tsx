@@ -8,6 +8,7 @@ import { comLogradouro } from "@/lib/formatadores/endereco";
 import HistoricoGeral, {
   type RegistroHistorico,
 } from "@/components/HistoricoGeral";
+import estilo from "@/components/HistoricoGeral.module.css";
 import { Plus, HardHat, TrendingUp } from "lucide-react";
 
 /*
@@ -410,6 +411,10 @@ export default async function HistoricoVendasPage({
         custoCompra,
         gastos,
         pagamento: venda.forma_pagamento || "-",
+        placa: moto?.placa ? formatarPlaca(moto.placa) : "",
+        banco: financiado > 0 ? venda.banco || "" : "",
+        valorFinanciado: financiado,
+        entrada: Number(venda.entrada_total ?? venda.entrada) || 0,
         observacaoPagamento:
           financiado > 0
             ? `Financiado ${moeda(financiado)}${
@@ -554,45 +559,36 @@ export default async function HistoricoVendasPage({
   // ==========================================
 
   return (
-    <div>
-      <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+    <div className={`${estilo.vendas} mx-auto w-full max-w-[1720px] pb-6`}>
+      {/* O cabeçalho no mesmo desenho do dashboard. A busca geral
+          e o "+ Novo" continuam na barra do topo do sistema. */}
+      <header className="mb-5 flex flex-wrap items-end justify-between gap-4 pt-1">
         <div>
-          <h1 className="text-2xl font-bold text-dourado">
-            Histórico de Vendas
-          </h1>
-
-          <p className="mt-1 text-sm text-texto-suave">
-            Motos e capacetes na mesma lista. Gere contratos e
-            recibos direto daqui.
+          <p className={estilo.eyebrow}>Blackout Motos</p>
+          <h1 className={`${estilo.titulo} mt-1`}>Vendas</h1>
+          <p className={`${estilo.subtitulo} mt-2`}>
+            Motos e capacetes na mesma lista. Contratos e recibos
+            direto daqui.
           </p>
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <Link
-            href="/vendas/entradas"
-            className="flex items-center justify-center gap-2 rounded-lg border border-grafite-claro px-4 py-2 font-semibold text-texto transition hover:border-dourado hover:text-dourado"
-          >
-            <TrendingUp size={18} />
+          <Link href="/vendas/entradas" className={estilo.botaoEscuro}>
+            <TrendingUp size={17} />
             Entradas
           </Link>
 
-          <Link
-            href="/capacetes/vendas/nova"
-            className="flex items-center justify-center gap-2 rounded-lg border border-grafite-claro px-4 py-2 font-semibold text-texto transition hover:border-dourado hover:text-dourado"
-          >
-            <HardHat size={18} />
-            Vender Capacete
+          <Link href="/capacetes/vendas/nova" className={estilo.botaoEscuro}>
+            <HardHat size={17} />
+            Vender capacete
           </Link>
 
-          <Link
-            href="/vendas"
-            className="flex items-center justify-center gap-2 rounded-lg bg-dourado px-4 py-2 font-semibold text-preto transition hover:bg-dourado-claro"
-          >
-            <Plus size={18} />
-            Nova Venda
+          <Link href="/vendas" className={estilo.botaoOuro}>
+            <Plus size={17} />
+            Nova venda
           </Link>
         </div>
-      </div>
+      </header>
 
       <HistoricoGeral
         registros={registros}

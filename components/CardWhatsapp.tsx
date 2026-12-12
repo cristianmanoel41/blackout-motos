@@ -53,7 +53,7 @@ export function linkWhatsapp(
   return `https://wa.me/${numero}${texto}`;
 }
 
-function IconeWhatsapp({ size = 20 }: { size?: number }) {
+export function IconeWhatsapp({ size = 20 }: { size?: number }) {
   return (
     <svg
       width={size}

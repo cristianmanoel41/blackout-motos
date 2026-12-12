@@ -30,16 +30,9 @@ function telefoneParaWhatsApp(telefone: string) {
   return `55${digitos}`;
 }
 
-export default function PedirAvaliacao({
-  cliente,
-  telefone,
-  compacto = false,
-}: {
-  cliente: string;
-  telefone: string;
-  /* Versão pequena, para a linha do histórico de vendas. */
-  compacto?: boolean;
-}) {
+/* O link do WhatsApp com o pedido pronto. Também usado no menu
+   de ações do histórico de vendas. */
+export function linkPedirAvaliacao(cliente: string, telefone: string) {
   const primeiroNome = cliente.trim().split(/\s+/)[0] || "";
   const nome = primeiroNome
     ? primeiroNome.charAt(0).toUpperCase() + primeiroNome.slice(1).toLowerCase()
@@ -54,7 +47,23 @@ Qualquer coisa, estamos à disposição!`;
 
   const numero = telefoneParaWhatsApp(telefone);
 
-  const link = `https://wa.me/${numero}?text=${encodeURIComponent(mensagem)}`;
+  return {
+    numero,
+    link: `https://wa.me/${numero}?text=${encodeURIComponent(mensagem)}`,
+  };
+}
+
+export default function PedirAvaliacao({
+  cliente,
+  telefone,
+  compacto = false,
+}: {
+  cliente: string;
+  telefone: string;
+  /* Versão pequena, para a linha do histórico de vendas. */
+  compacto?: boolean;
+}) {
+  const { numero, link } = linkPedirAvaliacao(cliente, telefone);
 
   return (
     <a
