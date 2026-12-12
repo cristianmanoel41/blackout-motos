@@ -1,11 +1,14 @@
 import { cache } from "react";
 import Link from "next/link";
-import { FileCheck2 } from "lucide-react";
+import { ExternalLink, FileCheck2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import Dobravel from "@/components/Dobravel";
 import {
   anoParaConferir,
+  calendarioDoAno,
   dataCurta,
+  LINK_LICENCIAMENTO_ANUAL_DETRAN,
+  LINK_LICENCIAR_DETRAN,
   situacaoDoLicenciamento,
   type SituacaoLicenciamento,
 } from "@/lib/dados/licenciamento-sp";
@@ -170,6 +173,15 @@ export default async function Licenciamento() {
 
   const { semColuna, avisos, urgentes, semPlaca, conferidasAgora } = dados;
 
+  /* O calendário mostrado é o do ano corrente, no fuso da loja. */
+  const anoDoCalendario = Number(
+    new Date().toLocaleDateString("en-US", { timeZone: "America/Sao_Paulo", year: "numeric" })
+  );
+
+  const finaisComAviso = new Set(
+    avisos.flatMap((linha) => ("final" in linha.situacao ? [linha.situacao.final] : []))
+  );
+
   return (
     <div id="licenciamento" className={`${styles.panel} scroll-mt-20`}>
       {/*
@@ -234,6 +246,23 @@ export default async function Licenciamento() {
                         </p>
                       </div>
 
+                      {/* Abre direto o serviço de licenciar do Detran-SP. */}
+                      <a
+                        href={LINK_LICENCIAR_DETRAN}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={
+                          "vencimento" in linha.situacao
+                            ? `Final ${linha.situacao.final} · vence até ${dataCurta(linha.situacao.vencimento)}`
+                            : "Licenciamento no Detran-SP"
+                        }
+                        className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-white/15 px-3 py-2 text-[12px] font-bold text-black/70 transition hover:border-[#eab308] hover:text-[#eab308]"
+                      >
+                        {"final" in linha.situacao ? `Final ${linha.situacao.final} · ` : ""}
+                        Licenciar no Detran
+                        <ExternalLink size={13} aria-hidden="true" />
+                      </a>
+
                       {!semColuna && (
                         <MarcarLicenciado
                           motoId={linha.id}
@@ -275,14 +304,52 @@ export default async function Licenciamento() {
         </details>
       )}
 
-      <a
-        href="https://www.detran.sp.gov.br/"
-        target="_blank"
-        rel="noopener noreferrer"
-        className="mt-3 block border-t border-white/10 pt-3 text-[11px] font-bold text-black/40 transition hover:text-[#f0c640]"
-      >
-        Consultar no site do Detran-SP (placa + RENAVAM) →
-      </a>
+      {/*
+        * O calendário por final de placa. Cada final abre a página
+        * oficial do licenciamento anual do Detran-SP; o final das
+        * motos que estão no aviso fica em destaque.
+        */}
+      <div className="mt-3 border-t border-white/10 pt-3">
+        <p className="mb-2 text-[11px] font-bold text-black/45">
+          Calendário {anoDoCalendario} do Detran-SP por final de placa
+        </p>
+
+        <div className="flex flex-wrap gap-1.5">
+          {calendarioDoAno(anoDoCalendario).map((grupo) => {
+            const temAviso = grupo.finais.some((final) => finaisComAviso.has(final));
+
+            return (
+              <a
+                key={grupo.finais.join("-")}
+                href={LINK_LICENCIAMENTO_ANUAL_DETRAN}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={`Licenciamento das placas final ${grupo.finais.join(" e ")} no Detran-SP`}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11.5px] font-bold transition hover:border-[#eab308] hover:text-[#eab308] ${
+                  temAviso
+                    ? "border-[#eab308]/60 bg-[#eab308]/10 text-[#eab308]"
+                    : "border-white/10 text-black/60"
+                }`}
+              >
+                Final {grupo.finais.join(" e ")}
+                <span className="font-semibold opacity-70">
+                  até {grupo.vencimento.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}
+                </span>
+              </a>
+            );
+          })}
+        </div>
+
+        <a
+          href={LINK_LICENCIAR_DETRAN}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-black/40 transition hover:text-[#eab308]"
+        >
+          Licenciar no site do Detran-SP (placa + RENAVAM)
+          <ExternalLink size={12} aria-hidden="true" />
+        </a>
+      </div>
 
       {semPlaca.length > 0 && (
         <p className="mt-2 text-[11px] font-bold text-black/40">

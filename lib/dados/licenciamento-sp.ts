@@ -132,3 +132,39 @@ export function anoParaConferir(situacao: SituacaoLicenciamento) {
 export function dataCurta(data: Date) {
   return data.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
 }
+
+/*
+ * Os links do Detran-SP (conferidos em 12/12/2026).
+ *
+ * O Detran não tem uma página por final de placa: é um serviço
+ * só, e quem diz o final é a placa digitada lá dentro. Por isso
+ * cada moto abre direto o serviço de licenciar, e o calendário
+ * por final abre a página oficial do licenciamento anual.
+ */
+export const LINK_LICENCIAR_DETRAN =
+  "https://www.detran.sp.gov.br/detransp/pb/servicos/veiculos/licenciar_veiculo?id=realizar_licenciamento_anual";
+
+export const LINK_LICENCIAMENTO_ANUAL_DETRAN =
+  "https://www.detran.sp.gov.br/detransp/pb/servico/veiculos/realizar_licenciamento_anual?id=carta_de_servico_realizar_licenciamento_anual";
+
+/*
+ * O calendário do ano, agrupado pelos finais que vencem juntos:
+ * [{ finais: [1, 2], vencimento: 31/07 }, ...]. Sai da mesma
+ * tabela que calcula os avisos, então nunca diverge deles.
+ */
+export function calendarioDoAno(ano: number) {
+  const grupos: { finais: number[]; vencimento: Date }[] = [];
+
+  for (const final of [1, 2, 3, 4, 5, 6, 7, 8, 9, 0]) {
+    const vencimento = vencimentoDoAno(final, ano);
+    const ultimo = grupos[grupos.length - 1];
+
+    if (ultimo && ultimo.vencimento.getTime() === vencimento.getTime()) {
+      ultimo.finais.push(final);
+    } else {
+      grupos.push({ finais: [final], vencimento });
+    }
+  }
+
+  return grupos;
+}

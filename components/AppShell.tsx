@@ -206,6 +206,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div data-v4 className="relative min-h-screen bg-[#0a0a0c]">
+      {/* O fundo do painel (fibra de carbono e linhas douradas).
+          O desenho dele mora em app/orca-tema.css. */}
+      <div data-orca-fundo aria-hidden="true" />
+
       <Sidebar
         recolhido={recolhido}
         aoRecolher={mudarMenu}

@@ -1,0 +1,311 @@
+/*
+ * ============================================================
+ * TEMA DO ORCA - identidade visual do sistema interno
+ * (12/12/2026)
+ *
+ * Tudo o que define o visual do painel mora aqui: as cores, o
+ * vidro dos cartões, o fundo com fibra de carbono e as linhas
+ * douradas. Para mudar o visual, mude as variáveis do bloco
+ * abaixo - as outras regras e os módulos (ListaV4, dashboard)
+ * leem daqui.
+ *
+ * Vale só dentro do painel ([data-v4], posto pelo AppShell): o
+ * site público, o login e os documentos de imprimir não mudam.
+ *
+ * Carregado depois de blackout-brand-final.css e v4-sistema.css
+ * (app/layout.tsx), para valer por cima dos dois.
+ * ============================================================
+ */
+
+[data-v4] {
+  /* ---- Paleta ---- */
+  --orca-ouro: #eab308;
+  --orca-ouro-claro: #facc15;
+  --orca-ouro-rgb: 234, 179, 8;
+  --orca-preto: #09090b;
+  --orca-grafite: #18181b;
+  --orca-texto: #fafafa;
+  --orca-texto-2: #a1a1aa;
+
+  /* ---- Vidro (cartões, listas, menu) ---- */
+  --orca-vidro: rgba(24, 24, 27, 0.85);
+  --orca-vidro-2: rgba(39, 39, 42, 0.5);
+  --orca-vidro-fundo: rgba(9, 9, 11, 0.55);
+  --orca-vidro-menu: rgba(9, 9, 11, 0.78);
+  --orca-desfoque: blur(12px);
+  --orca-borda: rgba(255, 255, 255, 0.08);
+  --orca-borda-forte: rgba(255, 255, 255, 0.14);
+  --orca-raio: 14px;
+  --orca-sombra:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 10px 30px rgba(0, 0, 0, 0.35);
+  --orca-sombra-ouro:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 0 0 1px rgba(var(--orca-ouro-rgb), 0.14),
+    0 14px 36px rgba(0, 0, 0, 0.45),
+    0 0 30px -8px rgba(var(--orca-ouro-rgb), 0.22);
+  --orca-transicao: 200ms ease;
+
+  /* ---- O tema antigo (v4) e o Tailwind passam a ler daqui ---- */
+  --v4-fundo: var(--orca-preto);
+  --v4-superficie: var(--orca-vidro);
+  --v4-superficie-2: var(--orca-vidro-2);
+  --v4-borda: var(--orca-borda);
+  --v4-borda-forte: var(--orca-borda-forte);
+  --v4-texto: var(--orca-texto);
+  --v4-suave: var(--orca-texto-2);
+  --v4-ouro: var(--orca-ouro);
+  --v4-ouro-fundo: rgba(var(--orca-ouro-rgb), 0.1);
+  --color-dourado: var(--orca-ouro);
+  --color-dourado-claro: var(--orca-ouro-claro);
+  --color-texto: var(--orca-texto);
+  --color-texto-suave: var(--orca-texto-2);
+
+  color: var(--orca-texto);
+}
+
+/* ------------------------------------------------------------
+ * FUNDO
+ *
+ * Uma camada fixa (div no AppShell) com a arte: fibra de carbono
+ * nos cantos e as linhas douradas. Camada própria em vez de
+ * background-attachment: fixed, que o Safari do iPhone ignora.
+ * No celular vai a versão menor do arquivo (19 KB).
+ * ------------------------------------------------------------ */
+
+[data-v4] [data-orca-fundo] {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background: var(--orca-preto) url('/fundo-sistema.webp') center / cover no-repeat;
+}
+
+@media (max-width: 767px) {
+  [data-v4] [data-orca-fundo] {
+    background-image: url('/fundo-sistema-celular.webp');
+    background-position: 70% center;
+  }
+}
+
+@media print {
+  [data-v4] [data-orca-fundo] {
+    display: none;
+  }
+}
+
+/* O painel e as telas deixam o fundo aparecer. */
+:root [data-v4] main,
+:root [data-v4] main main {
+  background: transparent !important;
+}
+
+/* ------------------------------------------------------------
+ * CARTÕES DE VIDRO
+ *
+ * Os mesmos seletores que o v4-sistema.css já usava para os
+ * cartões (bg-grafite, section/div arredondados com borda).
+ * O desfoque fica só no cartão de fora: cartão dentro de
+ * cartão não precisa, e desfoque em cascata pesa no celular.
+ * ------------------------------------------------------------ */
+
+:root [data-v4] main .bg-grafite,
+:root [data-v4] main section.rounded-xl,
+:root [data-v4] main section.rounded-2xl,
+:root [data-v4] main div.rounded-xl.border,
+:root [data-v4] main div.rounded-2xl.border,
+:root [data-v4] main form.rounded-xl,
+:root [data-v4] main form.rounded-2xl {
+  background: var(--orca-vidro) !important;
+  border-color: var(--orca-borda) !important;
+  border-radius: var(--orca-raio) !important;
+  box-shadow: var(--orca-sombra) !important;
+  -webkit-backdrop-filter: var(--orca-desfoque);
+  backdrop-filter: var(--orca-desfoque);
+  transition:
+    border-color var(--orca-transicao),
+    box-shadow var(--orca-transicao) !important;
+}
+
+:root [data-v4] main .bg-grafite:hover,
+:root [data-v4] main section.rounded-xl:hover,
+:root [data-v4] main section.rounded-2xl:hover,
+:root [data-v4] main div.rounded-xl.border:hover,
+:root [data-v4] main div.rounded-2xl.border:hover {
+  border-color: rgba(var(--orca-ouro-rgb), 0.28) !important;
+  box-shadow: var(--orca-sombra-ouro) !important;
+}
+
+/* Cartão dentro de cartão: um tom acima, sem vidro nem brilho. */
+:root [data-v4] main :is(section, div.border, form, .bg-grafite).rounded-xl :is(section, div.border).rounded-xl,
+:root [data-v4] main :is(section, div.border, form, .bg-grafite).rounded-2xl :is(section, div.border).rounded-xl,
+:root [data-v4] main :is(section, div.border, form).rounded-xl .bg-grafite,
+:root [data-v4] main .bg-grafite-claro {
+  background: var(--orca-vidro-2) !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none !important;
+}
+
+:root [data-v4] main :is(section, div.border, form).rounded-xl :is(section, div.border).rounded-xl:hover,
+:root [data-v4] main :is(section, div.border, form).rounded-2xl :is(section, div.border).rounded-xl:hover {
+  border-color: var(--orca-borda-forte) !important;
+  box-shadow: none !important;
+}
+
+/* ------------------------------------------------------------
+ * MENU LATERAL, BARRA DO TOPO E ABAS DO CELULAR
+ * ------------------------------------------------------------ */
+
+[data-v4] aside[data-v4-menu] {
+  background: var(--orca-vidro-menu) !important;
+  -webkit-backdrop-filter: saturate(140%) blur(14px);
+  backdrop-filter: saturate(140%) blur(14px);
+  border-right: 1px solid var(--orca-borda) !important;
+}
+
+[data-v4] aside[data-v4-menu] nav a {
+  border-radius: 10px !important;
+  color: var(--orca-texto-2) !important;
+  transition:
+    background-color var(--orca-transicao),
+    color var(--orca-transicao),
+    box-shadow var(--orca-transicao) !important;
+}
+
+/* Ícones do mesmo tamanho e com o mesmo traço em todo o menu. */
+[data-v4] aside[data-v4-menu] nav a svg {
+  width: 18px !important;
+  height: 18px !important;
+  stroke-width: 1.75 !important;
+  color: #71717a !important;
+  transition: color var(--orca-transicao) !important;
+}
+
+[data-v4] aside[data-v4-menu] nav a:hover {
+  background: rgba(255, 255, 255, 0.05) !important;
+  color: var(--orca-texto) !important;
+}
+
+[data-v4] aside[data-v4-menu] nav a:hover svg {
+  color: var(--orca-texto-2) !important;
+}
+
+/* Item escolhido: luz dourada suave vindo da esquerda. */
+[data-v4] aside[data-v4-menu] nav a[data-ativo] {
+  background: linear-gradient(
+    90deg,
+    rgba(var(--orca-ouro-rgb), 0.16) 0%,
+    rgba(var(--orca-ouro-rgb), 0.04) 70%,
+    transparent 100%
+  ) !important;
+  color: var(--orca-texto) !important;
+  box-shadow:
+    inset 2px 0 0 var(--orca-ouro),
+    0 0 22px -10px rgba(var(--orca-ouro-rgb), 0.5) !important;
+}
+
+[data-v4] aside[data-v4-menu] nav a[data-ativo] svg {
+  color: var(--orca-ouro) !important;
+}
+
+[data-v4] header[data-v4-topo] {
+  background: rgba(9, 9, 11, 0.62);
+  border-bottom: 1px solid var(--orca-borda);
+}
+
+[data-v4] nav[data-v4-abas] {
+  background: rgba(9, 9, 11, 0.82);
+}
+
+[data-v4] [data-v4-busca],
+[data-v4] [data-v4-flutuante] {
+  background: rgba(20, 20, 23, 0.92);
+  -webkit-backdrop-filter: var(--orca-desfoque);
+  backdrop-filter: var(--orca-desfoque);
+}
+
+/* ------------------------------------------------------------
+ * TABELAS
+ * ------------------------------------------------------------ */
+
+:root:root [data-v4] main thead {
+  background: rgba(9, 9, 11, 0.45) !important;
+}
+
+:root:root [data-v4] main thead th {
+  color: var(--orca-texto-2) !important;
+  border-bottom: 1px solid var(--orca-borda) !important;
+}
+
+:root [data-v4] tbody tr {
+  border-color: rgba(255, 255, 255, 0.06) !important;
+  transition: background-color var(--orca-transicao);
+}
+
+:root [data-v4] tbody tr:hover {
+  background: rgba(var(--orca-ouro-rgb), 0.045) !important;
+}
+
+/* ------------------------------------------------------------
+ * CAMPOS
+ * ------------------------------------------------------------ */
+
+:root [data-v4] input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+:root [data-v4] select,
+:root [data-v4] textarea {
+  background: rgba(9, 9, 11, 0.88) !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  color: var(--orca-texto);
+  transition:
+    border-color var(--orca-transicao),
+    box-shadow var(--orca-transicao) !important;
+}
+
+:root [data-v4] input:focus,
+:root [data-v4] select:focus,
+:root [data-v4] textarea:focus {
+  border-color: var(--orca-ouro) !important;
+  box-shadow: 0 0 0 3px rgba(var(--orca-ouro-rgb), 0.16) !important;
+}
+
+:root [data-v4] select option,
+:root [data-v4] select optgroup {
+  background: #141417;
+  color: var(--orca-texto);
+}
+
+/* ------------------------------------------------------------
+ * BOTÕES DOURADOS
+ * ------------------------------------------------------------ */
+
+:root:root [data-v4] main button.bg-dourado,
+:root:root [data-v4] main a.bg-dourado,
+:root:root [data-v4] main button.bg-yellow-500,
+:root:root [data-v4] main a.bg-yellow-500,
+:root:root [data-v4] main button.bg-yellow-400,
+:root:root [data-v4] main a.bg-yellow-400,
+[data-v4] [data-v4-novo] {
+  background: var(--orca-ouro) !important;
+  color: #0b0b0c !important;
+}
+
+:root:root [data-v4] main button.bg-dourado:hover,
+:root:root [data-v4] main a.bg-dourado:hover,
+:root:root [data-v4] main button.bg-yellow-500:hover,
+:root:root [data-v4] main a.bg-yellow-500:hover,
+[data-v4] [data-v4-novo]:hover {
+  background: var(--orca-ouro-claro) !important;
+}
+
+/* ------------------------------------------------------------
+ * Quem não tem suporte a desfoque (navegador antigo) ganha um
+ * vidro mais fechado, para o texto não perder contraste.
+ * ------------------------------------------------------------ */
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  [data-v4] {
+    --orca-vidro: rgba(24, 24, 27, 0.96);
+    --orca-vidro-menu: rgba(9, 9, 11, 0.96);
+  }
+}

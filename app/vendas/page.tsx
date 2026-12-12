@@ -15,6 +15,7 @@ import PedirAvaliacao from "@/components/PedirAvaliacao";
 import { fechamentoDaQuinzena, empresaDoTipo } from "@/lib/dados/documentacao";
 import { formatarMoeda } from "@/lib/formatadores/moeda";
 import CampoMoeda from "@/components/CampoMoeda";
+import EscolherMoto from "@/components/EscolherMoto";
 import {
   ResumoCompacto,
   ResumoLateral,
@@ -1981,48 +1982,15 @@ export default function VendasPage() {
                   Moto vendida *
                 </label>
 
-                <input
-                  type="text"
-                  value={buscaMoto}
-                  onChange={(e) => setBuscaMoto(e.target.value)}
-                  placeholder="Procurar por marca, modelo, cor, placa..."
-                  className="mb-2 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-4 py-2 text-sm outline-none focus:border-yellow-500"
+                <EscolherMoto
+                  motos={motos}
+                  motosFiltradas={motosFiltradas}
+                  motoId={String(motoId)}
+                  busca={buscaMoto}
+                  aoBuscar={setBuscaMoto}
+                  aoEscolher={selecionarMoto}
+                  carregando={carregandoMotos}
                 />
-
-                <select
-                  value={motoId}
-                  onChange={(e) => selecionarMoto(e.target.value)}
-                  disabled={carregandoMotos}
-                  className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-4 py-3 outline-none focus:border-yellow-500"
-                >
-                  <option value="">
-                    {carregandoMotos
-                      ? "Carregando motos..."
-                      : "Selecione a moto"}
-                  </option>
-
-                  {motosFiltradas.map((moto) => (
-                    <option key={moto.id} value={moto.id}>
-                      {moto.codigo ? `${moto.codigo} - ` : ""}
-                      {moto.marca || ""} {moto.modelo || ""} {moto.versao || ""}
-                      {moto.cor ? ` - ${moto.cor}` : ""}
-                      {moto.ano_modelo ? ` - ${moto.ano_modelo}` : ""}
-                      {moto.placa ? ` - ${moto.placa}` : ""}
-                    </option>
-                  ))}
-                </select>
-
-                {buscaMoto.trim() && (
-                  <p className="mt-2 text-xs text-zinc-500">
-                    {motosFiltradas.length === 0
-                      ? "Nenhuma moto encontrada. Limpe a busca para ver todas."
-                      : `${motosFiltradas.length} ${
-                          motosFiltradas.length === 1
-                            ? "moto encontrada"
-                            : "motos encontradas"
-                        }.`}
-                  </p>
-                )}
               </div>
 
               <div>

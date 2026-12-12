@@ -1,9 +1,9 @@
 .dashboard {
-  --gold: #e0b129;
+  --gold: var(--orca-ouro);
   --gold-strong: #c79400;
   --ink: #0c0d0f;
-  --panel: #111316;
-  --panel-soft: #171a1e;
+  --panel: var(--orca-vidro);
+  --panel-soft: var(--orca-vidro-2);
   --panel-deep: #08090b;
   --muted: #a7adb6;
   min-height: 100vh;
@@ -25,7 +25,7 @@
    * le: agora o veu e preto, e a foto aparece do lado direito,
    * de onde a luz nasce.
    */
-  border: 1px solid rgba(224, 177, 41, 0.14);
+  border: 1px solid rgba(var(--orca-ouro-rgb), 0.14);
   border-radius: 24px;
   background:
     linear-gradient(
@@ -61,7 +61,7 @@
   overflow: hidden;
   border: 1px solid rgba(255,255,255,.11);
   background:
-    radial-gradient(circle at 92% 8%, rgba(224,177,41,.09), transparent 28%),
+    radial-gradient(circle at 92% 8%, rgba(var(--orca-ouro-rgb), .09), transparent 28%),
     linear-gradient(145deg, #181b1f 0%, #101214 54%, #08090b 100%);
   box-shadow:
     inset 0 1px 0 rgba(255,255,255,.12),
@@ -85,7 +85,7 @@
   pointer-events: none;
   background:
     linear-gradient(120deg, rgba(255,255,255,.07), transparent 32%),
-    repeating-linear-gradient(145deg, transparent 0 8px, rgba(224,177,41,.035) 8px 9px);
+    repeating-linear-gradient(145deg, transparent 0 8px, rgba(var(--orca-ouro-rgb), .035) 8px 9px);
   mask-image: linear-gradient(to bottom left, transparent 0 55%, #000 100%);
   z-index: -1;
 }
@@ -99,7 +99,7 @@
   height: 3px;
   border-radius: 999px 999px 0 0;
   background: linear-gradient(90deg, transparent, #f0c640 18%, #c79400 82%, transparent);
-  box-shadow: 0 0 16px rgba(224,177,41,.22);
+  box-shadow: 0 0 16px rgba(var(--orca-ouro-rgb), .22);
   opacity: .95;
 }
 
@@ -122,7 +122,7 @@
   width: 50px;
   height: 50px;
   place-items: center;
-  border: 1px solid rgba(224,177,41,.22);
+  border: 1px solid rgba(var(--orca-ouro-rgb), .22);
   border-radius: 16px;
   color: #f3c43d;
   background: linear-gradient(145deg, #1b1e22, #08090b);
@@ -130,7 +130,7 @@
     inset 1px 1px 0 rgba(255,255,255,.10),
     inset -2px -2px 5px rgba(0,0,0,.68),
     0 4px 8px rgba(0,0,0,.24),
-    0 10px 22px rgba(224,177,41,.12),
+    0 10px 22px rgba(var(--orca-ouro-rgb), .12),
     0 0 0 1px rgba(0,0,0,.20);
 }
 
@@ -177,13 +177,13 @@
   background:
     radial-gradient(circle at 88% 18%, rgba(255,205,68,.17), transparent 25%),
     linear-gradient(135deg, #16140d 0%, #12110e 52%, #090a0c 100%);
-  border-color: rgba(224,177,41,.72);
+  border-color: rgba(var(--orca-ouro-rgb), .72);
   box-shadow:
     inset 0 1px 0 rgba(255,237,173,.10),
-    inset 0 0 0 1px rgba(224,177,41,.08),
+    inset 0 0 0 1px rgba(var(--orca-ouro-rgb), .08),
     0 0 0 1px rgba(0,0,0,.25),
     0 10px 26px rgba(0,0,0,.20),
-    0 0 28px rgba(224,177,41,.08);
+    0 0 28px rgba(var(--orca-ouro-rgb), .08);
 }
 
 .goldPanel [class~='text-black'],
@@ -332,7 +332,7 @@
 }
 
 .table tbody tr:hover {
-  background: rgba(224, 177, 41, 0.055) !important;
+  background: rgba(var(--orca-ouro-rgb), 0.055) !important;
 }
 
 .rankBar {
@@ -347,19 +347,19 @@
   height: 100%;
   border-radius: 999px;
   background: linear-gradient(90deg, #f2cb50, #bd8700);
-  box-shadow: 0 0 12px rgba(224,177,41,.24);
+  box-shadow: 0 0 12px rgba(var(--orca-ouro-rgb), .24);
 }
 
 @media (hover: hover) {
   .metricCard:hover,
   .miniCard:hover {
     transform: translateY(-4px);
-    border-color: rgba(224,177,41,.30);
+    border-color: rgba(var(--orca-ouro-rgb), .30);
     box-shadow:
       inset 0 1px 0 rgba(255,255,255,.14),
       0 5px 10px rgba(0,0,0,.18),
       0 18px 34px rgba(0,0,0,.16),
-      0 0 30px rgba(224,177,41,.06);
+      0 0 30px rgba(var(--orca-ouro-rgb), .06);
   }
 
   .darkButton:hover,
@@ -414,7 +414,7 @@
 }
 
 .resumoPainel:hover {
-  background: rgba(224, 177, 41, .07);
+  background: rgba(var(--orca-ouro-rgb), .07);
 }
 
 .resumoPainel::-webkit-details-marker {
@@ -475,15 +475,15 @@ details.panel:not([open]) > .resumoPainel {
 .miniCard,
 .goldPanel {
   border: 1px solid rgba(255, 255, 255, 0.07);
-  background: #111113;
+  background: var(--orca-vidro);
   box-shadow: none;
 }
 
 .goldPanel {
-  border-color: rgba(224, 177, 41, 0.35);
+  border-color: rgba(var(--orca-ouro-rgb), 0.35);
   background:
-    radial-gradient(600px 200px at 100% 0%, rgba(224, 177, 41, 0.07), transparent 70%),
-    #111113;
+    radial-gradient(600px 200px at 100% 0%, rgba(var(--orca-ouro-rgb), 0.07), transparent 70%),
+    var(--orca-vidro);
 }
 
 .metricCard {
@@ -533,9 +533,9 @@ details.panel:not([open]) > .resumoPainel {
   width: 40px;
   height: 40px;
   border-radius: 10px;
-  border: 1px solid rgba(224, 177, 41, 0.2);
-  background: rgba(224, 177, 41, 0.08);
-  color: #e0b129;
+  border: 1px solid rgba(var(--orca-ouro-rgb), 0.2);
+  background: rgba(var(--orca-ouro-rgb), 0.08);
+  color: var(--orca-ouro);
   box-shadow: none;
 }
 
@@ -554,7 +554,7 @@ details.panel:not([open]) > .resumoPainel {
 
 .goldButton {
   border: 1px solid transparent;
-  background: #e0b129;
+  background: var(--orca-ouro);
   box-shadow: none;
 }
 
@@ -565,7 +565,7 @@ details.panel:not([open]) > .resumoPainel {
 }
 
 .rankFill {
-  background: #e0b129;
+  background: var(--orca-ouro);
   box-shadow: none;
 }
 
@@ -629,7 +629,7 @@ details.panel:not([open]) > .resumoPainel {
  */
 
 .ouro {
-  color: #e0b129 !important;
+  color: var(--orca-ouro) !important;
 }
 
 .suave {
@@ -641,7 +641,7 @@ details.panel:not([open]) > .resumoPainel {
 }
 
 .eyebrow {
-  color: #e0b129 !important;
+  color: var(--orca-ouro) !important;
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.14em;
@@ -684,15 +684,15 @@ details.panel:not([open]) > .resumoPainel {
   padding: 0 14px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 12px;
-  background: #0f1012;
-  color: #e0b129;
+  background: var(--orca-vidro);
+  color: var(--orca-ouro);
   cursor: pointer;
   transition: border-color 0.15s ease;
 }
 
 .seletor:hover,
 .seletor:focus-within {
-  border-color: rgba(224, 177, 41, 0.55);
+  border-color: rgba(var(--orca-ouro-rgb), 0.55);
 }
 
 /*
@@ -718,7 +718,7 @@ details.panel:not([open]) > .resumoPainel {
 }
 
 .seletor select option {
-  background: #111113;
+  background: var(--orca-vidro);
   color: #f1f3f5;
 }
 
@@ -733,7 +733,7 @@ details.panel:not([open]) > .resumoPainel {
   padding: 16px;
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 16px;
-  background: #0f1012;
+  background: var(--orca-vidro);
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
@@ -744,7 +744,7 @@ a.cartaoLink {
 
 a.cartaoLink:hover .cartao,
 a.cartaoLink:focus-visible .cartao {
-  border-color: rgba(224, 177, 41, 0.45);
+  border-color: rgba(var(--orca-ouro-rgb), 0.45);
   background: #131416;
 }
 
@@ -783,10 +783,10 @@ a.cartaoLink:focus-visible .cartao {
   width: 40px;
   height: 40px;
   place-items: center;
-  border: 1px solid rgba(224, 177, 41, 0.45);
+  border: 1px solid rgba(var(--orca-ouro-rgb), 0.45);
   border-radius: 11px;
-  background: rgba(224, 177, 41, 0.06);
-  color: #e0b129;
+  background: rgba(var(--orca-ouro-rgb), 0.06);
+  color: var(--orca-ouro);
 }
 
 @media (max-width: 420px) {
@@ -807,7 +807,7 @@ a.cartaoLink:focus-visible .cartao {
   padding: 18px;
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 16px;
-  background: #0f1012;
+  background: var(--orca-vidro);
 }
 
 .blocoTitulo {
@@ -825,19 +825,19 @@ a.cartaoLink:focus-visible .cartao {
   padding: 10px 14px;
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 12px;
-  background: #0b0b0d;
+  background: var(--orca-vidro-fundo);
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
 .atalho:hover,
 .atalho:focus-visible {
-  border-color: rgba(224, 177, 41, 0.5);
-  background: #121315;
+  border-color: rgba(var(--orca-ouro-rgb), 0.5);
+  background: var(--orca-vidro-2);
 }
 
 .atalho:hover .atalhoSeta {
   transform: translateX(3px);
-  color: #e0b129;
+  color: var(--orca-ouro);
 }
 
 .atalhoTexto {
@@ -939,7 +939,45 @@ a.pendencia:focus-visible {
 
 .pessoaHoje {
   padding: 10px 12px;
-  border: 1px solid rgba(224, 177, 41, 0.35);
+  border: 1px solid rgba(var(--orca-ouro-rgb), 0.35);
   border-radius: 12px;
-  background: rgba(224, 177, 41, 0.07);
+  background: rgba(var(--orca-ouro-rgb), 0.07);
+}
+
+/*
+ * ============================================================
+ * VIDRO (tema do Orca, 12/12/2026)
+ *
+ * Os cartões do dashboard no mesmo vidro do resto do sistema:
+ * grafite translúcido sobre o fundo de fibra de carbono, sombra
+ * suave e uma luz dourada discreta ao passar o mouse. As cores
+ * vêm de app/orca-tema.css.
+ * ============================================================
+ */
+.metricCard,
+.panel,
+.miniCard,
+.goldPanel,
+.bloco {
+  border-color: var(--orca-borda);
+  border-radius: var(--orca-raio);
+  box-shadow: var(--orca-sombra);
+  -webkit-backdrop-filter: var(--orca-desfoque);
+  backdrop-filter: var(--orca-desfoque);
+  transition:
+    border-color var(--orca-transicao),
+    box-shadow var(--orca-transicao);
+}
+
+.goldPanel {
+  border-color: rgba(var(--orca-ouro-rgb), 0.3);
+}
+
+.metricCard:hover,
+.panel:hover,
+.miniCard:hover,
+.goldPanel:hover,
+.bloco:hover {
+  border-color: rgba(var(--orca-ouro-rgb), 0.28);
+  box-shadow: var(--orca-sombra-ouro);
 }

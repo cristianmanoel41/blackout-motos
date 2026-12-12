@@ -14,7 +14,7 @@
 }
 
 .eyebrow {
-  color: #e0b129 !important;
+  color: var(--orca-ouro) !important;
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.14em;
@@ -51,23 +51,23 @@
 
 .tela :is(a, button).botaoEscuro {
   border: 1px solid rgba(255, 255, 255, 0.12);
-  background: #0f1012;
+  background: var(--orca-vidro);
   color: #f1f3f5 !important;
 }
 
 .tela :is(a, button).botaoEscuro:hover:not(:disabled) {
-  border-color: rgba(224, 177, 41, 0.55);
-  color: #e0b129 !important;
+  border-color: rgba(var(--orca-ouro-rgb), 0.55);
+  color: var(--orca-ouro) !important;
 }
 
 .tela :is(a, button).botaoOuro {
-  border: 1px solid #e0b129;
-  background: #e0b129;
+  border: 1px solid var(--orca-ouro);
+  background: var(--orca-ouro);
   color: #0b0b0c !important;
 }
 
 .tela :is(a, button).botaoOuro:hover:not(:disabled) {
-  background: #ecc03f;
+  background: var(--orca-ouro-claro);
 }
 
 /* ---------- Os dois números do topo ---------- */
@@ -80,7 +80,7 @@
   padding: 18px 20px;
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 16px;
-  background: #0f1012;
+  background: var(--orca-vidro);
 }
 
 .cartaoIcone {
@@ -90,8 +90,8 @@
   height: 52px;
   place-items: center;
   border-radius: 13px;
-  background: rgba(224, 177, 41, 0.12);
-  color: #e0b129;
+  background: rgba(var(--orca-ouro-rgb), 0.12);
+  color: var(--orca-ouro);
 }
 
 .cartaoRotulo {
@@ -138,7 +138,7 @@
   padding: 3px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 12px;
-  background: #0f1012;
+  background: var(--orca-vidro);
 }
 
 .tela .segmento button {
@@ -152,11 +152,11 @@
 }
 
 .tela .segmento button:hover {
-  color: #e0b129 !important;
+  color: var(--orca-ouro) !important;
 }
 
 .tela .segmento button.segmentoAtivo {
-  background: #e0b129;
+  background: var(--orca-ouro);
   color: #0b0b0c !important;
 }
 
@@ -176,14 +176,14 @@
   padding: 0 12px 0 14px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 12px;
-  background: #0f1012;
+  background: var(--orca-vidro);
   color: #c9c9cf;
   transition: border-color 0.15s ease;
 }
 
 .seletor:hover,
 .seletor:focus-within {
-  border-color: rgba(224, 177, 41, 0.55);
+  border-color: rgba(var(--orca-ouro-rgb), 0.55);
 }
 
 /*
@@ -211,7 +211,7 @@
 
 .seletor select option,
 .seletor select optgroup {
-  background: #111113;
+  background: #141417;
   color: #f1f3f5;
 }
 
@@ -240,7 +240,7 @@
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 16px;
-  background: #0f1012;
+  background: var(--orca-vidro);
 }
 
 .rolagem {
@@ -259,7 +259,7 @@
 :root:root .tela .tabela thead th {
   padding: 14px 14px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
-  background: #121315 !important;
+  background: rgba(9, 9, 11, 0.45) !important;
   color: #d4d4d8 !important;
   font-size: 13px !important;
   font-weight: 700 !important;
@@ -316,18 +316,18 @@
 
 .tela .tabela tbody tr.linhaAberta,
 .tela .tabela tbody tr.linhaAberta:hover {
-  background: rgba(224, 177, 41, 0.04) !important;
+  background: rgba(var(--orca-ouro-rgb), 0.04) !important;
 }
 
 .tela .tabela tbody tr.grupo,
 .tela .tabela tbody tr.grupo:hover {
-  background: #0b0b0d !important;
+  background: var(--orca-vidro-fundo) !important;
   cursor: default;
 }
 
 .tela .tabela tbody tr.detalhesLinha,
 .tela .tabela tbody tr.detalhesLinha:hover {
-  background: #0b0b0d !important;
+  background: var(--orca-vidro-fundo) !important;
   cursor: default;
 }
 
@@ -349,7 +349,7 @@
 }
 
 .txtVendedor {
-  color: #e0b129 !important;
+  color: var(--orca-ouro) !important;
   font-weight: 700;
 }
 
@@ -387,7 +387,7 @@
 }
 
 .txtGrupo {
-  color: #e0b129 !important;
+  color: var(--orca-ouro) !important;
   font-weight: 800;
 }
 
@@ -434,9 +434,9 @@
   display: inline-block;
   max-width: 100%;
   padding: 3px 10px;
-  border: 1px solid rgba(224, 177, 41, 0.7);
+  border: 1px solid rgba(var(--orca-ouro-rgb), 0.7);
   border-radius: 8px;
-  background: rgba(224, 177, 41, 0.08);
+  background: rgba(var(--orca-ouro-rgb), 0.08);
   color: #f1f3f5 !important;
   font-size: 12.5px;
   font-weight: 600;
@@ -453,15 +453,15 @@
   place-items: center;
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 10px;
-  background: #121315;
+  background: var(--orca-vidro-2);
   color: #e4e4e7 !important;
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
 .tela .botaoIcone:hover,
 .tela .botaoIcone[aria-expanded='true'] {
-  border-color: rgba(224, 177, 41, 0.6);
-  color: #e0b129 !important;
+  border-color: rgba(var(--orca-ouro-rgb), 0.6);
+  color: var(--orca-ouro) !important;
 }
 
 .tela a.botaoZap {
@@ -490,13 +490,13 @@
 }
 
 .tela .abrir:hover {
-  border-color: rgba(224, 177, 41, 0.6);
-  color: #e0b129 !important;
+  border-color: rgba(var(--orca-ouro-rgb), 0.6);
+  color: var(--orca-ouro) !important;
 }
 
 .seta {
   flex-shrink: 0;
-  color: #e0b129;
+  color: var(--orca-ouro);
   transition: transform 0.15s ease;
 }
 
@@ -513,7 +513,7 @@
   padding: 6px;
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 12px;
-  background: #121315;
+  background: var(--orca-vidro-2);
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
 }
 
@@ -532,8 +532,8 @@
 
 .tela .menu :is(a, button):hover,
 .tela .menu :is(a, button):focus-visible {
-  background: rgba(224, 177, 41, 0.1);
-  color: #e0b129 !important;
+  background: rgba(var(--orca-ouro-rgb), 0.1);
+  color: var(--orca-ouro) !important;
 }
 
 .menuDica {
@@ -560,7 +560,7 @@
   padding: 10px 12px;
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 10px;
-  background: #121315;
+  background: var(--orca-vidro-2);
 }
 
 .resumoRotulo {
@@ -583,12 +583,12 @@
   padding: 14px 16px;
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 12px;
-  background: #121315;
+  background: var(--orca-vidro-2);
 }
 
 .fichaTitulo {
   margin-bottom: 10px;
-  color: #e0b129 !important;
+  color: var(--orca-ouro) !important;
   font-size: 11.5px;
   font-weight: 800;
   letter-spacing: 0.1em;
@@ -620,7 +620,7 @@
   padding: 12px 16px;
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 12px;
-  background: #121315;
+  background: var(--orca-vidro-2);
   font-size: 14px;
 }
 
@@ -641,19 +641,19 @@
 }
 
 .cartaoVendaAberto {
-  background: rgba(224, 177, 41, 0.035);
+  background: rgba(var(--orca-ouro-rgb), 0.035);
 }
 
 .grupoCelular {
   padding: 10px 14px;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
-  background: #0b0b0d;
+  background: var(--orca-vidro-fundo);
 }
 
 .rodape {
   padding: 13px 18px;
   border-top: 1px solid rgba(255, 255, 255, 0.1);
-  background: #0c0d0f;
+  background: var(--orca-vidro-fundo);
   color: #a1a1aa !important;
   font-size: 13.5px;
 }
@@ -677,7 +677,7 @@
   padding: 18px;
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 16px;
-  background: #0f1012;
+  background: var(--orca-vidro);
 }
 
 .blocoTitulo {
@@ -688,7 +688,7 @@
 }
 
 .txtOuro {
-  color: #e0b129 !important;
+  color: var(--orca-ouro) !important;
   font-weight: 800;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -701,7 +701,7 @@
 }
 
 .txtCodigo {
-  color: #e0b129 !important;
+  color: var(--orca-ouro) !important;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 12.5px;
   font-weight: 700;
@@ -734,7 +734,7 @@
   padding: 0 14px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 10px;
-  background: #121315;
+  background: var(--orca-vidro-2);
   color: #d4d4d8 !important;
   font-size: 13.5px;
   font-weight: 600 !important;
@@ -743,7 +743,7 @@
 }
 
 .tela .chip:hover {
-  border-color: rgba(224, 177, 41, 0.55);
+  border-color: rgba(var(--orca-ouro-rgb), 0.55);
 }
 
 .chipNumero {
@@ -753,8 +753,8 @@
 }
 
 .tela .chip.chipAtivo {
-  border-color: #e0b129;
-  background: #e0b129;
+  border-color: var(--orca-ouro);
+  background: var(--orca-ouro);
   color: #0b0b0c !important;
 }
 
@@ -764,20 +764,20 @@
 
 /* Botão de ícone dourado (vender) e o marcado (na capa). */
 .tela a.botaoVender {
-  border-color: rgba(224, 177, 41, 0.6);
-  background: rgba(224, 177, 41, 0.1);
-  color: #e0b129 !important;
+  border-color: rgba(var(--orca-ouro-rgb), 0.6);
+  background: rgba(var(--orca-ouro-rgb), 0.1);
+  color: var(--orca-ouro) !important;
 }
 
 .tela a.botaoVender:hover {
-  background: #e0b129;
+  background: var(--orca-ouro);
   color: #0b0b0c !important;
 }
 
 .tela button.botaoMarcado,
 .tela button.botaoMarcado:hover {
-  border-color: #e0b129;
-  background: #e0b129;
+  border-color: var(--orca-ouro);
+  background: var(--orca-ouro);
   color: #0b0b0c !important;
 }
 
@@ -800,8 +800,8 @@
 }
 
 .tela .pagina:hover:not(:disabled) {
-  border-color: rgba(224, 177, 41, 0.55);
-  color: #e0b129 !important;
+  border-color: rgba(var(--orca-ouro-rgb), 0.55);
+  color: var(--orca-ouro) !important;
 }
 
 .tela .pagina:disabled {
@@ -810,8 +810,8 @@
 }
 
 .tela .pagina.paginaAtiva {
-  border-color: #e0b129;
-  background: #e0b129;
+  border-color: var(--orca-ouro);
+  background: var(--orca-ouro);
   color: #0b0b0c !important;
 }
 
@@ -849,8 +849,8 @@
 }
 
 .tela label.itemMarcavelAtivo {
-  border-color: rgba(224, 177, 41, 0.6);
-  background: rgba(224, 177, 41, 0.08);
+  border-color: rgba(var(--orca-ouro-rgb), 0.6);
+  background: rgba(var(--orca-ouro-rgb), 0.08);
 }
 
 /* ---------- Clientes, Gastos e Despesas ---------- */
@@ -861,7 +861,7 @@
 }
 
 .tela a.cartaoLink:hover {
-  border-color: rgba(224, 177, 41, 0.55);
+  border-color: rgba(var(--orca-ouro-rgb), 0.55);
 }
 
 /* Cartão do topo em alerta (despesa vencida). */
@@ -877,8 +877,8 @@
 
 /* Faixa de aviso dourada (filtro ligado). */
 .blocoAviso {
-  border-color: rgba(224, 177, 41, 0.35);
-  background: rgba(224, 177, 41, 0.06);
+  border-color: rgba(var(--orca-ouro-rgb), 0.35);
+  background: rgba(var(--orca-ouro-rgb), 0.06);
 }
 
 /* Lista com poucas colunas não precisa de 860px. */
@@ -896,7 +896,7 @@
 }
 
 .tela .tabela thead th button.ordenar:hover {
-  color: #e0b129 !important;
+  color: var(--orca-ouro) !important;
 }
 
 .ordemSeta {
@@ -904,7 +904,7 @@
 }
 
 .ordemSetaAtiva {
-  color: #e0b129;
+  color: var(--orca-ouro);
 }
 
 /* Selos de situação das despesas. */
@@ -927,8 +927,8 @@
 }
 
 .seloAberto {
-  border-color: rgba(224, 177, 41, 0.55);
-  background: rgba(224, 177, 41, 0.08);
+  border-color: rgba(var(--orca-ouro-rgb), 0.55);
+  background: rgba(var(--orca-ouro-rgb), 0.08);
   color: #f1d27a !important;
 }
 
@@ -940,7 +940,7 @@
 
 .seloCinza {
   border-color: rgba(255, 255, 255, 0.16);
-  background: #121315;
+  background: var(--orca-vidro-2);
   color: #a1a1aa !important;
 }
 
@@ -979,7 +979,7 @@
   display: block;
   height: 100%;
   border-radius: 999px;
-  background: #e0b129;
+  background: var(--orca-ouro);
 }
 
 /* Formulário de edição dentro da lista. */
@@ -1030,4 +1030,61 @@
     justify-content: center;
     padding: 0;
   }
+}
+
+/*
+ * ============================================================
+ * VIDRO (tema do Orca, 12/12/2026)
+ *
+ * Cartões, blocos e a caixa da lista em grafite translúcido
+ * sobre o fundo de fibra de carbono, com desfoque, sombra e
+ * luz dourada discreta no mouse. Cores em app/orca-tema.css.
+ * O desfoque fica só nas caixas de fora (não nas linhas nem nos
+ * botões), para não pesar no celular.
+ * ============================================================
+ */
+.cartao,
+.bloco,
+.lista {
+  border-color: var(--orca-borda);
+  border-radius: var(--orca-raio);
+  box-shadow: var(--orca-sombra);
+  -webkit-backdrop-filter: var(--orca-desfoque);
+  backdrop-filter: var(--orca-desfoque);
+  transition:
+    border-color var(--orca-transicao),
+    box-shadow var(--orca-transicao);
+}
+
+.cartao:hover,
+.bloco:hover {
+  border-color: rgba(var(--orca-ouro-rgb), 0.28);
+  box-shadow: var(--orca-sombra-ouro);
+}
+
+/* Os controles de filtro também translúcidos, sem desfoque. */
+.segmento,
+.seletor {
+  background: rgba(9, 9, 11, 0.6);
+}
+
+/* Linhas: separador discreto e luz dourada fraca no mouse. */
+.linha {
+  border-top-color: rgba(255, 255, 255, 0.06);
+  transition: background-color var(--orca-transicao);
+}
+
+.tela .tabela tbody tr.linha:hover {
+  background: rgba(var(--orca-ouro-rgb), 0.045) !important;
+}
+
+/* As caixas de alerta mantêm a cor delas por cima do vidro. */
+.cartao.cartaoAlerta {
+  border-color: rgba(255, 107, 112, 0.45);
+  background: rgba(60, 14, 16, 0.78);
+}
+
+.bloco.blocoAviso {
+  border-color: rgba(var(--orca-ouro-rgb), 0.35);
+  background: rgba(40, 32, 8, 0.78);
 }

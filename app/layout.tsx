@@ -3,6 +3,8 @@ import { Geist, Geist_Mono } from 'next/font/google'
 import './globals.css'
 import "./blackout-brand-final.css";
 import "./v4-sistema.css";
+/* A identidade visual do painel: vale por cima dos dois de cima. */
+import "./orca-tema.css";
 import { fonteSite } from "@/lib/fonte-site";
 import GlobalBackButton from '@/components/GlobalBackButton'
 import AppShell from '@/components/AppShell'
