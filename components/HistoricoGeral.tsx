@@ -28,7 +28,7 @@ import {
   ShoppingCart,
   Star,
 } from "lucide-react";
-import estilo from "./HistoricoGeral.module.css";
+import estilo from "@/components/v4/ListaV4.module.css";
 
 export type RegistroHistorico = {
   id: string;

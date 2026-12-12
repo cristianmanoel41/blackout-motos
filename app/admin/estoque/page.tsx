@@ -9,24 +9,32 @@ import {
   useState,
 } from "react";
 import {
+  ArrowUpDown,
+  Bookmark,
+  CalendarDays,
   Check,
   ChevronDown,
-  FileDown,
-  Link2,
   ChevronLeft,
   ChevronRight,
+  CircleCheck,
+  CircleDot,
   Eye,
+  FileDown,
+  Link2,
   Pencil,
   Plus,
   Save,
   Search,
   ShoppingCart,
-  Star,
   SlidersHorizontal,
+  Star,
+  Tag,
+  Warehouse,
+  Wrench,
   X,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import estilo from "./estoque.module.css";
+import visual from "@/components/v4/ListaV4.module.css";
 import { formatarMoeda } from "@/lib/formatadores/moeda";
 import CopiarValor from "@/components/CopiarValor";
 import ListaDoEstoqueNaTela from "@/components/ListaDoEstoqueNaTela";
@@ -219,6 +227,292 @@ function paginasVisiveis(paginaAtual: number, totalPaginas: number) {
   if (fim < totalPaginas - 1) paginas.push("...");
   paginas.push(totalPaginas);
   return paginas;
+}
+
+/*
+ * Quanto de entrada o Santander pede: ele financia até 10%
+ * acima da FIPE, o que passar disso o cliente dá de entrada.
+ */
+function contaSantander(moto: Moto) {
+  if (!moto.fipe_valor) return null;
+
+  const limite = Number(moto.fipe_valor) * LIMITE_SANTANDER;
+  const entrada = Number(moto.preco_anunciado || 0) - limite;
+
+  return { limite, entrada };
+}
+
+function TextoSantander({ moto }: { moto: Moto }) {
+  const conta = contaSantander(moto);
+
+  if (!conta) {
+    return (
+      <span className={visual.txtNeutro} title="Vincule a moto à FIPE na ficha dela">
+        Sem FIPE
+      </span>
+    );
+  }
+
+  return conta.entrada > 0 ? (
+    <span
+      className={visual.txtAlerta}
+      title={`Limite sem entrada: ${formatarMoeda(conta.limite)}`}
+    >
+      {formatarMoeda(conta.entrada)}
+    </span>
+  ) : (
+    <span
+      className={visual.txtNeutro}
+      title={`Limite sem entrada: ${formatarMoeda(conta.limite)}`}
+    >
+      Sem entrada
+    </span>
+  );
+}
+
+function SeloStatus({ status }: { status?: string | null }) {
+  return (
+    <span
+      className={`inline-flex whitespace-nowrap rounded-lg border px-2.5 py-1 text-xs font-semibold ${classeStatus(
+        status
+      )}`}
+    >
+      {rotuloStatus(status)}
+    </span>
+  );
+}
+
+function SeloEntrada({ tipo }: { tipo?: string | null }) {
+  if (!rotuloEntrada(tipo)) return null;
+
+  return (
+    <span
+      className={`mt-1 inline-flex whitespace-nowrap rounded-md border px-1.5 py-0.5 text-[10px] font-semibold ${classeEntrada(
+        tipo
+      )}`}
+    >
+      {rotuloEntrada(tipo)}
+    </span>
+  );
+}
+
+/* Capa do site e vender só para moto disponível; a ficha sempre. */
+function BotoesDaMoto({
+  moto,
+  salvandoCapa,
+  aoAlternarCapa,
+}: {
+  moto: Moto;
+  salvandoCapa: boolean;
+  aoAlternarCapa: () => void;
+}) {
+  const disponivel = normalizarTexto(moto.status) === "disponivel";
+
+  return (
+    <div className="flex items-center gap-2">
+      {disponivel && (
+        <Link
+          href={`/vendas?moto=${encodeURIComponent(String(moto.id))}`}
+          title="Vender moto"
+          aria-label="Vender moto"
+          className={`${visual.botaoIcone} ${visual.botaoVender}`}
+        >
+          <ShoppingCart size={17} />
+        </Link>
+      )}
+
+      {disponivel && (
+        <button
+          type="button"
+          disabled={salvandoCapa}
+          onClick={aoAlternarCapa}
+          aria-pressed={Boolean(moto.na_capa)}
+          title={
+            moto.na_capa
+              ? "Esta na capa do site - clique para tirar"
+              : "Por esta moto na capa do site"
+          }
+          className={`${visual.botaoIcone} ${moto.na_capa ? visual.botaoMarcado : ""}`}
+        >
+          <Star size={17} fill={moto.na_capa ? "currentColor" : "none"} />
+        </button>
+      )}
+
+      <Link
+        href={`/motos/${moto.id}`}
+        title="Abrir cadastro completo"
+        aria-label="Abrir cadastro completo"
+        className={visual.botaoIcone}
+      >
+        <Eye size={17} />
+      </Link>
+    </div>
+  );
+}
+
+type ItensDaMoto = {
+  possui_manual: boolean;
+  possui_chave_reserva: boolean;
+  unico_dono: boolean;
+};
+
+const ITENS: Array<{ campo: keyof ItensDaMoto; rotulo: string }> = [
+  { campo: "possui_manual", rotulo: "Manual" },
+  { campo: "possui_chave_reserva", rotulo: "Chave reserva" },
+  { campo: "unico_dono", rotulo: "Único dono" },
+];
+
+/*
+ * O que abre na seta: os dados que não cabem na linha e o
+ * manual / chave reserva / único dono, que dá para editar aqui.
+ */
+function DetalhesDaMoto({
+  moto,
+  editando,
+  salvando,
+  itensEdicao,
+  aoMudarItem,
+  aoEditar,
+  aoSalvar,
+  aoCancelar,
+  mensagem,
+  erro,
+}: {
+  moto: Moto;
+  editando: boolean;
+  salvando: boolean;
+  itensEdicao: ItensDaMoto;
+  aoMudarItem: (campo: keyof ItensDaMoto, valor: boolean) => void;
+  aoEditar: () => void;
+  aoSalvar: () => void;
+  aoCancelar: () => void;
+  mensagem: string;
+  erro: string;
+}) {
+  const dias = diasNoEstoque(moto.data_entrada);
+  const conta = contaSantander(moto);
+
+  const resumo: Array<[string, string]> = (
+    [
+      ["Marca", moto.marca || ""],
+      ["Cor", moto.cor || ""],
+      ["Cilindrada", moto.cilindrada ? `${moto.cilindrada}cc` : ""],
+      [
+        "Data de entrada",
+        moto.data_entrada
+          ? `${formatarData(moto.data_entrada)}${
+              dias !== null ? ` · ${dias} ${dias === 1 ? "dia" : "dias"}` : ""
+            }`
+          : "",
+      ],
+      ["Como entrou", rotuloEntrada(moto.tipo_entrada)],
+      ["FIPE", moto.fipe_valor ? formatarMoeda(Number(moto.fipe_valor)) : "Sem FIPE"],
+      [
+        "Entrada (Santander)",
+        conta
+          ? conta.entrada > 0
+            ? `${formatarMoeda(conta.entrada)} (limite ${formatarMoeda(conta.limite)})`
+            : `Sem entrada (limite ${formatarMoeda(conta.limite)})`
+          : "Vincule à FIPE na ficha",
+      ],
+    ] as Array<[string, string]>
+  ).filter(([, valor]) => valor !== "");
+
+  return (
+    <section className={`${visual.detalhes} w-full text-left`}>
+      <div className={visual.resumo}>
+        {resumo.map(([rotulo, valor]) => (
+          <div key={rotulo} className={visual.resumoItem}>
+            <span className={visual.resumoRotulo}>{rotulo}</span>
+            <span className={visual.resumoValor}>{valor}</span>
+          </div>
+        ))}
+      </div>
+
+      <div className={visual.ficha}>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h3 className={`${visual.fichaTitulo} !mb-0`}>Itens da moto</h3>
+
+          {!editando && (
+            <button type="button" onClick={aoEditar} className={visual.abrir}>
+              <Pencil size={15} />
+              Editar informações
+            </button>
+          )}
+        </div>
+
+        {editando && (
+          <p className={`${visual.txtSuave} mb-3`}>
+            Marque somente o que esta moto possui.
+          </p>
+        )}
+
+        <div className="grid gap-2 sm:grid-cols-3">
+          {ITENS.map((item) => {
+            const ativo = Boolean(moto[item.campo]);
+
+            return editando ? (
+              <label
+                key={item.campo}
+                className={`${visual.resumoItem} ${visual.itemMarcavel} ${
+                  itensEdicao[item.campo] ? visual.itemMarcavelAtivo : ""
+                }`}
+              >
+                <span className={visual.resumoValor}>{item.rotulo}</span>
+                <input
+                  type="checkbox"
+                  checked={itensEdicao[item.campo]}
+                  onChange={(evento) =>
+                    aoMudarItem(item.campo, evento.target.checked)
+                  }
+                  className="h-5 w-5"
+                />
+              </label>
+            ) : (
+              <div
+                key={item.campo}
+                className={`${visual.resumoItem} ${ativo ? visual.itemSim : ""}`}
+              >
+                <span className={visual.resumoRotulo}>{item.rotulo}</span>
+                <span
+                  className={`${ativo ? visual.txtPositivo : visual.txtNeutro} mt-0.5 flex items-center gap-1.5`}
+                >
+                  {ativo && <Check size={15} />}
+                  {ativo ? "Sim" : "Não"}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+
+        {editando && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={aoSalvar}
+              disabled={salvando}
+              className={`${visual.chip} ${visual.chipAtivo}`}
+            >
+              <Save size={16} />
+              {salvando ? "Salvando..." : "Salvar alterações"}
+            </button>
+
+            <button
+              type="button"
+              onClick={aoCancelar}
+              disabled={salvando}
+              className={visual.chip}
+            >
+              Cancelar
+            </button>
+          </div>
+        )}
+
+        {mensagem && <p className={`${visual.txtPositivo} mt-3`}>{mensagem}</p>}
+        {erro && <p className={`${visual.txtNegativo} mt-3`}>{erro}</p>}
+      </div>
+    </section>
+  );
 }
 
 export default function EstoquePage() {
@@ -797,31 +1091,31 @@ export default function EstoquePage() {
   }
 
   return (
-    <main className="min-h-screen bg-preto text-texto">
-      <div className="mx-auto w-full max-w-[1700px] p-4 md:p-6">
-        <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <main className={`${visual.tela} min-h-screen bg-preto`}>
+      <div className="mx-auto w-full max-w-[1720px] p-4 pb-6 md:p-6">
+        {/* O cabeçalho no mesmo desenho do dashboard e de Vendas. */}
+        <header className="mb-5 flex flex-wrap items-end justify-between gap-4 pt-1">
           <div>
-            <h1 className="text-2xl font-bold text-dourado md:text-3xl">
-              Estoque
-            </h1>
-            <p className="mt-1 text-sm text-texto-suave">
-              Visualização em lista para acompanhar muitas motos de uma vez.
+            <p className={visual.eyebrow}>Blackout Motos</p>
+            <h1 className={`${visual.titulo} mt-1`}>Estoque</h1>
+            <p className={`${visual.subtitulo} mt-2`}>
+              Todas as motos da loja, com filtros e ações rápidas.
             </p>
           </div>
 
           <div className="flex flex-wrap gap-2">
             <Link
               href="/admin/estoque/compartilhar"
-              className={`${estilo.acao} inline-flex items-center justify-center gap-2 rounded-xl border border-grafite-claro px-5 py-3 font-bold text-texto hover:border-dourado hover:text-dourado`}
+              className={visual.botaoEscuro}
             >
-              <Link2 size={18} />
-              Compartilhar Estoque
+              <Link2 size={17} />
+              Compartilhar estoque
             </Link>
 
             {/* Só para consultar, sem sair do estoque. */}
             <ListaDoEstoqueNaTela
               motos={motos}
-              className={`${estilo.acao} inline-flex items-center justify-center gap-2 rounded-xl border border-grafite-claro px-5 py-3 font-bold text-texto hover:border-dourado hover:text-dourado`}
+              className={visual.botaoEscuro}
             />
 
             {/*
@@ -831,55 +1125,60 @@ export default function EstoquePage() {
               * imprimir e baixar em Word - e da para conferir a
               * lista antes de gastar papel.
               */}
-            <Link
-              href="/documentos/estoque/lista"
-              className={`${estilo.acao} inline-flex items-center justify-center gap-2 rounded-xl border border-grafite-claro px-5 py-3 font-bold text-texto hover:border-dourado hover:text-dourado`}
-            >
-              <FileDown size={18} />
-              Lista do Estoque
+            <Link href="/documentos/estoque/lista" className={visual.botaoEscuro}>
+              <FileDown size={17} />
+              Lista do estoque
             </Link>
 
-            <Link
-              href="/motos/nova"
-              className={`${estilo.acao} inline-flex items-center justify-center gap-2 rounded-xl bg-dourado px-5 py-3 font-bold text-preto hover:bg-dourado-claro`}
-            >
-              <Plus size={18} />
-              Cadastrar Moto
+            <Link href="/motos/nova" className={visual.botaoOuro}>
+              <Plus size={17} />
+              Cadastrar moto
             </Link>
           </div>
-        </div>
+        </header>
 
-        <section className={`${estilo.superficie} ${estilo.entrada} mb-4 p-4`}>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div className={`${estilo.superficie} ${estilo.cartao} p-4`}>
-              <p className="text-xs text-texto-suave">Total em estoque</p>
-              <p className="mt-1 text-2xl font-bold text-dourado">
-                {situacoes.noPatio}
-              </p>
+        {/* NÚMEROS DO ESTOQUE (do estoque todo, não da seleção) */}
+
+        <section
+          aria-label="Números do estoque"
+          className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4"
+        >
+          {[
+            {
+              rotulo: "Total em estoque",
+              valor: situacoes.noPatio,
+              icone: <Warehouse size={22} />,
+            },
+            {
+              rotulo: "Disponíveis",
+              valor: situacoes.disponivel,
+              icone: <CircleCheck size={22} />,
+            },
+            {
+              rotulo: "Em manutenção",
+              valor: situacoes.manutencao,
+              icone: <Wrench size={22} />,
+            },
+            {
+              rotulo: "Reservadas",
+              valor: situacoes.reservada,
+              icone: <Bookmark size={22} />,
+            },
+          ].map((cartao) => (
+            <div key={cartao.rotulo} className={visual.cartao}>
+              <span className={visual.cartaoIcone} aria-hidden="true">
+                {cartao.icone}
+              </span>
+
+              <div className="min-w-0">
+                <p className={visual.cartaoRotulo}>{cartao.rotulo}</p>
+                <p className={visual.cartaoValor}>{cartao.valor}</p>
+              </div>
             </div>
+          ))}
+        </section>
 
-            <div className={`${estilo.superficie} ${estilo.cartao} p-4`}>
-              <p className="text-xs text-texto-suave">Disponíveis</p>
-              <p className="mt-1 text-2xl font-bold text-texto">
-                {situacoes.disponivel}
-              </p>
-            </div>
-
-            <div className={`${estilo.superficie} ${estilo.cartao} p-4`}>
-              <p className="text-xs text-texto-suave">Em manutenção</p>
-              <p className="mt-1 text-2xl font-bold text-texto">
-                {situacoes.manutencao}
-              </p>
-            </div>
-
-            <div className={`${estilo.superficie} ${estilo.cartao} p-4`}>
-              <p className="text-xs text-texto-suave">Reservadas</p>
-              <p className="mt-1 text-2xl font-bold text-texto">
-                {situacoes.reservada}
-              </p>
-            </div>
-          </div>
-
+        <div className="mb-4 grid gap-3 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-4">
           {/*
             * O valor do que está no pátio.
             *
@@ -889,43 +1188,36 @@ export default function EstoquePage() {
             * porque é expectativa - só vira dinheiro na venda,
             * e pelo preço que o cliente aceitar.
             */}
-          <div className="mt-4 border-t border-grafite-claro pt-4">
+          <section className={visual.bloco}>
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <p className="text-xs text-texto-suave">
+                <p className={visual.cartaoRotulo}>
                   Valor em bens · {bens.patio.motos}{" "}
-                  {bens.patio.motos === 1 ? "moto" : "motos"} na
-                  loja
+                  {bens.patio.motos === 1 ? "moto" : "motos"} na loja
                 </p>
 
-                <p className="mt-1 text-3xl font-bold text-dourado">
+                <p className={`${visual.cartaoValor} ${visual.txtOuro}`}>
                   {formatarMoeda(bens.patio.pago)}
                 </p>
 
-                <p className="mt-1 text-xs text-texto-suave">
-                  o que foi pago por elas
-                </p>
+                <p className={visual.cartaoExtra}>o que foi pago por elas</p>
               </div>
 
-              <div className="rounded-xl border border-grafite-claro bg-preto/40 px-4 py-3">
-                <p className="text-xs text-texto-suave">
-                  Anunciado
-                </p>
-
-                <p className="mt-1 text-xl font-bold text-texto">
+              <div className={visual.resumoItem}>
+                <span className={visual.resumoRotulo}>Anunciado</span>
+                <span className={`${visual.resumoValor} text-lg`}>
                   {formatarMoeda(bens.patio.anunciado)}
-                </p>
-
-                <p className="mt-0.5 text-xs text-texto-suave">
+                </span>
+                <span className={visual.txtSuave}>
                   se vender tudo pelo preço de hoje
-                </p>
+                </span>
               </div>
             </div>
 
             {bens.semValor.length > 0 && (
-              <div className="mt-3">
-                <p className="text-xs text-texto-suave">
-                  <strong className="text-dourado">
+              <div className="mt-4">
+                <p className={visual.txtSuave}>
+                  <strong className={visual.txtAlerta}>
                     {bens.semValor.length}
                   </strong>{" "}
                   {bens.semValor.length === 1
@@ -943,7 +1235,7 @@ export default function EstoquePage() {
                     <Link
                       key={moto.id}
                       href={`/motos/${moto.id}`}
-                      className="rounded-lg border border-dourado/40 px-3 py-2 text-xs font-semibold text-dourado transition hover:bg-dourado/10"
+                      className={visual.chip}
                     >
                       {moto.codigo
                         ? `${moto.codigo} · ${moto.nome}`
@@ -955,837 +1247,542 @@ export default function EstoquePage() {
             )}
 
             {bens.arquivadas.motos > 0 && (
-              <p className="mt-2 text-xs text-texto-suave">
-                Fora desta conta:{" "}
-                <strong className="text-texto">
-                  {bens.arquivadas.motos}
-                </strong>{" "}
+              <p className={`${visual.txtSuave} mt-3`}>
+                Fora desta conta: {bens.arquivadas.motos}{" "}
                 {bens.arquivadas.motos === 1
                   ? "moto arquivada"
                   : "motos arquivadas"}
-                , somando{" "}
-                <strong className="text-texto">
-                  {formatarMoeda(bens.arquivadas.pago)}
-                </strong>{" "}
-                pagos. Some no total só se elas ainda estiverem
-                na loja.
+                , somando {formatarMoeda(bens.arquivadas.pago)} pagos. Some
+                no total só se elas ainda estiverem na loja.
               </p>
             )}
-          </div>
+          </section>
 
-          {vendasPorMes.length > 0 && (
-            <div className="mt-4 border-t border-grafite-claro pt-4">
-              <p className="text-xs text-texto-suave">
-                Motos vendidas por mês
-              </p>
+          <section className={visual.bloco}>
+            <h2 className={visual.blocoTitulo}>Motos vendidas por mês</h2>
 
-              <div className="mt-2 flex flex-wrap gap-2">
-                {vendasPorMes.map((mes) => (
-                  <span
-                    key={mes.rotulo}
-                    className="rounded-lg border border-grafite-claro bg-preto/40 px-3 py-2 text-sm text-texto"
-                  >
-                    {mes.rotulo}:{" "}
-                    <strong className="text-dourado">
-                      {mes.quantidade}
-                    </strong>
-                  </span>
-                ))}
-              </div>
-
-              <p className="mt-3 text-xs text-texto-suave">
-                Vendidas desde o início: {situacoes.vendida}
-              </p>
+            <div className="mt-2">
+              {vendasPorMes.length === 0 ? (
+                <p className={`${visual.txtSuave} py-2`}>Carregando…</p>
+              ) : (
+                vendasPorMes.map((mes) => (
+                  <div key={mes.rotulo} className={visual.mesLinha}>
+                    <span className={visual.txtCliente}>{mes.rotulo}</span>
+                    <span className={visual.txtOuro}>{mes.quantidade}</span>
+                  </div>
+                ))
+              )}
             </div>
-          )}
-        </section>
 
-        <FaltamFotos
-          motos={motos}
-          className={`${estilo.superficie} ${estilo.entrada} mb-4 p-4`}
-        />
+            <p className={`${visual.txtSuave} mt-2`}>
+              Vendidas desde o início: {situacoes.vendida}
+            </p>
+          </section>
+        </div>
 
-        <section className={`${estilo.superficie} ${estilo.entrada} mb-4 p-4`}>
-          <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+        <FaltamFotos motos={motos} className={`${visual.bloco} mb-4`} />
+
+        {/* CILINDRADA: clicar filtra a lista */}
+
+        <section className={`${visual.bloco} mb-4`}>
+          <div className="flex flex-wrap items-end justify-between gap-2">
             <div>
-              <h2 className="font-semibold text-black">
-                Estoque por cilindrada
-              </h2>
-              <p className="mt-1 text-xs text-black/70">
-                Clique em uma cilindrada para mostrar somente aquelas motos. As quantidades acompanham os filtros da lista.
+              <h2 className={visual.blocoTitulo}>Estoque por cilindrada</h2>
+              <p className={`${visual.txtSuave} mt-1`}>
+                Clique em uma cilindrada para mostrar somente aquelas motos.
+                As quantidades acompanham os filtros da lista.
               </p>
             </div>
 
-            <p className="text-sm font-semibold text-black">
+            <p className={visual.cartaoRotulo}>
               Total nesta seleção: {estoquePorCilindrada.total}
             </p>
           </div>
 
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div className="mt-3 flex flex-wrap gap-2">
             {estoquePorCilindrada.itens.length === 0 &&
             estoquePorCilindrada.semInformada === 0 ? (
-              <div className="rounded-xl border border-grafite-claro bg-preto/40 px-4 py-3 text-sm text-texto-suave">
-                Nenhuma moto no estoque atual.
-              </div>
+              <p className={visual.txtSuave}>Nenhuma moto no estoque atual.</p>
             ) : (
-              <>
+              [
+                {
+                  chave: "todas",
+                  nome: "Todas",
+                  quantidade: estoquePorCilindrada.total,
+                },
+                ...estoquePorCilindrada.itens.map((item) => ({
+                  chave: String(item.cilindrada),
+                  nome: `${item.cilindrada}cc`,
+                  quantidade: item.quantidade,
+                })),
+                ...(estoquePorCilindrada.semInformada > 0
+                  ? [
+                      {
+                        chave: "sem-informar",
+                        nome: "Sem informar",
+                        quantidade: estoquePorCilindrada.semInformada,
+                      },
+                    ]
+                  : []),
+              ].map((item) => (
                 <button
+                  key={item.chave}
                   type="button"
-                  onClick={() => setCilindradaSelecionada("todas")}
-                  aria-pressed={cilindradaSelecionada === "todas"}
-                  className={`min-w-[105px] rounded-xl border px-4 py-3 text-left transition-all ${
-                    cilindradaSelecionada === "todas"
-                      ? "border-[#b68b20] bg-[#d4af37] text-black shadow-[0_4px_0_#8b6918,0_8px_16px_rgba(0,0,0,0.14)] -translate-y-0.5"
-                      : "border-grafite-claro bg-preto/50 hover:-translate-y-0.5 hover:border-dourado/60"
+                  onClick={() => setCilindradaSelecionada(item.chave)}
+                  aria-pressed={cilindradaSelecionada === item.chave}
+                  className={`${visual.chip} ${
+                    cilindradaSelecionada === item.chave ? visual.chipAtivo : ""
                   }`}
                 >
-                  <p className="text-xs font-semibold uppercase tracking-wide">
-                    Todas
-                  </p>
-                  <p className="mt-1 text-2xl font-bold">
-                    {estoquePorCilindrada.total}
-                  </p>
-                  <p className="text-[11px]">
-                    {estoquePorCilindrada.total === 1 ? "moto" : "motos"}
-                  </p>
+                  {item.nome}
+                  <span className={visual.chipNumero}>{item.quantidade}</span>
                 </button>
-
-                {estoquePorCilindrada.itens.map((item) => (
-                  <button
-                    type="button"
-                    key={item.cilindrada}
-                    onClick={() =>
-                      setCilindradaSelecionada(String(item.cilindrada))
-                    }
-                    aria-pressed={
-                      cilindradaSelecionada === String(item.cilindrada)
-                    }
-                    className={`min-w-[105px] rounded-xl border px-4 py-3 text-left transition-all ${
-                      cilindradaSelecionada === String(item.cilindrada)
-                        ? "border-[#b68b20] bg-[#d4af37] text-black shadow-[0_4px_0_#8b6918,0_8px_16px_rgba(0,0,0,0.14)] -translate-y-0.5"
-                        : "border-grafite-claro bg-preto/50 hover:-translate-y-0.5 hover:border-dourado/60"
-                    }`}
-                  >
-                    <p className="text-xs font-semibold uppercase tracking-wide">
-                      {item.cilindrada}cc
-                    </p>
-                    <p className="mt-1 text-2xl font-bold">
-                      {item.quantidade}
-                    </p>
-                    <p className="text-[11px]">
-                      {item.quantidade === 1 ? "moto" : "motos"}
-                    </p>
-                  </button>
-                ))}
-
-                {estoquePorCilindrada.semInformada > 0 && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setCilindradaSelecionada("sem-informar")
-                    }
-                    aria-pressed={
-                      cilindradaSelecionada === "sem-informar"
-                    }
-                    className={`min-w-[125px] rounded-xl border px-4 py-3 text-left transition-all ${
-                      cilindradaSelecionada === "sem-informar"
-                        ? "border-[#b68b20] bg-[#d4af37] text-black shadow-[0_4px_0_#8b6918,0_8px_16px_rgba(0,0,0,0.14)] -translate-y-0.5"
-                        : "border-grafite-claro bg-preto/50 hover:-translate-y-0.5 hover:border-dourado/60"
-                    }`}
-                  >
-                    <p className="text-xs font-semibold uppercase tracking-wide">
-                      Sem informar
-                    </p>
-                    <p className="mt-1 text-2xl font-bold">
-                      {estoquePorCilindrada.semInformada}
-                    </p>
-                    <p className="text-[11px]">
-                      {estoquePorCilindrada.semInformada === 1 ? "moto" : "motos"}
-                    </p>
-                  </button>
-                )}
-              </>
+              ))
             )}
           </div>
         </section>
 
-        <section className="mb-4 rounded-2xl border border-grafite-claro bg-grafite p-3 md:p-4">
-          {/*
-            * Seis filtros: em tela de notebook ficam em duas linhas
-            * de três, do mesmo tamanho; só em tela larga cabem
-            * numa linha. As larguras fixas de antes estouravam a
-            * caixa no notebook.
-            */}
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-[minmax(260px,1.6fr)_repeat(4,minmax(0,1fr))_auto]">
-            <label className="relative block">
-              <Search
-                size={18}
-                className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-texto-suave"
-              />
-              <input
-                type="text"
-                value={busca}
-                onChange={(e) => setBusca(e.target.value)}
-                placeholder="Procurar por marca, modelo, cor, placa, ano ou código..."
-                className="w-full rounded-xl border border-grafite-claro bg-preto py-3 pl-11 pr-4 text-sm text-texto outline-none transition placeholder:text-zinc-600 focus:border-dourado"
+        {/* FILTROS: busca, status, marca, ano e ordem num lugar só */}
+
+        <div className="mb-4 flex flex-wrap items-center gap-3">
+          <div className={`${visual.busca} w-full min-w-[240px] flex-[2_1_280px]`}>
+            <Search size={17} className={visual.buscaIcone} aria-hidden="true" />
+            <input
+              type="search"
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              placeholder="Procurar por marca, modelo, cor, placa, ano ou código..."
+              aria-label="Procurar moto"
+              className="h-11 w-full pl-10 pr-4 text-sm"
+            />
+          </div>
+
+          {[
+            {
+              rotulo: "Status",
+              icone: <CircleDot size={17} aria-hidden="true" />,
+              valor: status,
+              mudar: setStatus,
+              opcoes: [
+                ["todos", "Status: todos"],
+                ["disponivel", "Disponível"],
+                ["reservada", "Reservada"],
+                ["manutencao", "Em manutenção"],
+                ["vendida", "Vendida"],
+                ["arquivada", "Arquivada"],
+              ],
+            },
+            {
+              rotulo: "Marca",
+              icone: <Tag size={17} aria-hidden="true" />,
+              valor: marca,
+              mudar: setMarca,
+              opcoes: [
+                ["todas", "Marca: todas"],
+                ...marcas.map((item) => [item, item]),
+              ],
+            },
+            {
+              rotulo: "Ano",
+              icone: <CalendarDays size={17} aria-hidden="true" />,
+              valor: ano,
+              mudar: setAno,
+              opcoes: [
+                ["todos", "Ano: todos"],
+                ...anos.map((item) => [item, item]),
+              ],
+            },
+            {
+              rotulo: "Ordem",
+              icone: <ArrowUpDown size={17} aria-hidden="true" />,
+              valor: ordem,
+              mudar: setOrdem,
+              opcoes: [
+                ["entrada-recente", "Entrada: mais recente"],
+                ["entrada-antiga", "Entrada: mais tempo parada"],
+              ],
+            },
+          ].map((seletor) => (
+            <label
+              key={seletor.rotulo}
+              className={`${visual.seletor} w-full sm:w-auto`}
+            >
+              {seletor.icone}
+              <span className="sr-only">{seletor.rotulo}</span>
+              <select
+                value={seletor.valor}
+                onChange={(e) => seletor.mudar(e.target.value)}
+                className={visual.campo}
+              >
+                {seletor.opcoes.map(([valor, nome]) => (
+                  <option key={valor} value={valor}>
+                    {nome}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                size={16}
+                className={visual.seletorSeta}
+                aria-hidden="true"
               />
             </label>
+          ))}
 
-            <select
-              value={status}
-              onChange={(e) => setStatus(e.target.value)}
-              className="w-full min-w-0 rounded-xl border border-grafite-claro bg-preto px-4 py-3 text-sm text-texto outline-none focus:border-dourado"
-            >
-              <option value="todos">Status: Todos</option>
-              <option value="disponivel">Disponível</option>
-              <option value="reservada">Reservada</option>
-              <option value="manutencao">Em manutenção</option>
-              <option value="vendida">Vendida</option>
-              <option value="arquivada">
-                Arquivada
-              </option>
-            </select>
-
-            <select
-              value={marca}
-              onChange={(e) => setMarca(e.target.value)}
-              className="w-full min-w-0 rounded-xl border border-grafite-claro bg-preto px-4 py-3 text-sm text-texto outline-none focus:border-dourado"
-            >
-              <option value="todas">Marca: Todas</option>
-              {marcas.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </select>
-
-            <select
-              value={ano}
-              onChange={(e) => setAno(e.target.value)}
-              className="w-full min-w-0 rounded-xl border border-grafite-claro bg-preto px-4 py-3 text-sm text-texto outline-none focus:border-dourado"
-            >
-              <option value="todos">Ano: Todos</option>
-              {anos.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </select>
-
-            <select
-              value={ordem}
-              onChange={(e) => setOrdem(e.target.value)}
-              className="w-full min-w-0 rounded-xl border border-grafite-claro bg-preto px-4 py-3 text-sm text-texto outline-none focus:border-dourado"
-            >
-              <option value="entrada-recente">
-                Entrada: mais recente
-              </option>
-              <option value="entrada-antiga">
-                Entrada: mais tempo parada
-              </option>
-            </select>
-
-            <button
-              type="button"
-              onClick={limparFiltros}
-              disabled={!temFiltros}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-dourado/50 px-4 py-3 text-sm font-semibold text-dourado transition hover:bg-dourado/10 disabled:cursor-not-allowed disabled:border-zinc-800 disabled:text-zinc-600"
-            >
-              {temFiltros ? <X size={17} /> : <SlidersHorizontal size={17} />}
-              Limpar filtros
-            </button>
-          </div>
-        </section>
+          <button
+            type="button"
+            onClick={limparFiltros}
+            disabled={!temFiltros}
+            className={visual.botaoEscuro}
+          >
+            {temFiltros ? <X size={17} /> : <SlidersHorizontal size={17} />}
+            Limpar filtros
+          </button>
+        </div>
 
         {erro && (
-          <div className="mb-4 rounded-xl border border-red-800 bg-red-950/30 p-4 text-sm text-red-300">
-            {erro}
-          </div>
+          <p className={`${visual.bloco} ${visual.txtNegativo} mb-4`}>{erro}</p>
         )}
 
-        <section className={`${estilo.superficie} ${estilo.entrada} overflow-hidden`}>
-          <div className="overflow-x-auto">
-            <table className="w-full sm:min-w-[860px] 2xl:min-w-[1290px] border-collapse tabela-em-cartao">
-              <thead>
-                <tr className="border-b border-grafite-claro bg-preto/60 text-left text-[11px] uppercase tracking-wide text-texto-suave">
-                  <th className="px-4 py-3 sm:max-2xl:px-2.5 font-semibold">ID</th>
-                  <th className="px-4 py-3 sm:max-2xl:px-2.5 font-semibold">Modelo</th>
-                  <th className="px-4 py-3 font-semibold sm:max-2xl:hidden">Marca</th>
-                  <th className="px-4 py-3 sm:max-2xl:px-2.5 font-semibold">Ano</th>
-                  <th className="px-4 py-3 font-semibold sm:max-2xl:hidden">Cor</th>
-                  <th className="px-4 py-3 sm:max-2xl:px-2.5 font-semibold">Placa</th>
-                  <th className="px-4 py-3 text-right font-semibold sm:max-2xl:hidden">CC</th>
-                  <th className="px-4 py-3 sm:max-2xl:px-2.5 text-right font-semibold">KM</th>
-                  <th className="px-4 py-3 sm:max-2xl:px-2.5 text-right font-semibold">
-                    Valor anunciado
-                  </th>
-                  <th className="px-4 py-3 font-semibold sm:max-2xl:hidden text-right">
-                    Entrada (Santander)
-                  </th>
-                  <th className="px-4 py-3 sm:max-2xl:px-2.5 font-semibold">Status</th>
-                  <th className="px-4 py-3 font-semibold sm:max-2xl:hidden">Data entrada</th>
-                  <th className="px-4 py-3 sm:max-2xl:px-2.5 text-center font-semibold">Ações</th>
-                </tr>
-              </thead>
+        {/* LISTA */}
 
-              <tbody>
-                {carregando ? (
-                  <tr>
-                    <td
-                      colSpan={12}
-                      className="px-4 py-16 text-center text-sm text-texto-suave"
-                    >
-                      Carregando estoque...
-                    </td>
-                  </tr>
-                ) : motosDaPagina.length === 0 ? (
-                  <tr>
-                    <td colSpan={12} className="px-4 py-16 text-center">
-                      <p className="font-semibold text-texto">
-                        Nenhuma moto encontrada.
-                      </p>
-                      <p className="mt-1 text-sm text-texto-suave">
-                        Tente limpar ou alterar os filtros.
-                      </p>
-                    </td>
-                  </tr>
-                ) : (
-                  motosDaPagina.map((moto) => {
-                    const disponivel =
-                      normalizarTexto(moto.status) === "disponivel";
-                    const anoFab = moto.ano_fabricacao || "—";
-                    const anoMod = moto.ano_modelo || "—";
+        <div className={visual.lista}>
+          {carregando ? (
+            <p className={visual.vazio}>Carregando estoque...</p>
+          ) : motosDaPagina.length === 0 ? (
+            <p className={visual.vazio}>
+              Nenhuma moto encontrada. Tente limpar ou alterar os filtros.
+            </p>
+          ) : (
+            <>
+              {/* COMPUTADOR: tabela */}
 
-                    const idMoto =
-                      String(moto.id);
-                    const aberta =
-                      motoAbertaId === idMoto;
-                    const editando =
-                      motoEditandoId === idMoto;
+              <div className={`${visual.rolagem} hidden lg:block`}>
+                <table className={visual.tabela}>
+                  <thead>
+                    <tr>
+                      <th className={visual.encolher}>Código</th>
+                      <th>Moto</th>
+                      <th className={`${visual.encolher} ${visual.colLarga}`}>
+                        Ano
+                      </th>
+                      <th className={visual.encolher}>Placa</th>
+                      <th className={`${visual.encolher} ${visual.colLarga}`}>
+                        KM
+                      </th>
+                      <th className={visual.encolher}>Valor anunciado</th>
+                      <th className={`${visual.encolher} ${visual.colLarga}`}>
+                        Entrada (Santander)
+                      </th>
+                      <th className={visual.encolher}>Status</th>
+                      <th className={visual.encolher}>Ações</th>
+                    </tr>
+                  </thead>
 
-                    return (
-                      <Fragment
-                        key={idMoto}
-                      >
-                      {/*
-                        * Clicar na linha abre a ficha completa da moto
-                        * (29/10/2026, a pedido da loja). O resumo de
-                        * manual, chave e dono continua na seta.
-                        */}
-                      <tr
-                        onClick={() =>
-                          router.push(`/motos/${moto.id}`)
-                        }
-                        className={`${estilo.linha} cursor-pointer border-b border-grafite-claro/70 ${
-                          aberta
-                            ? "bg-dourado/[0.035]"
-                            : ""
-                        }`}
-                        title="Clique para abrir a ficha da moto"
-                      >
-                        <td data-rotulo="ID" className="whitespace-nowrap px-4 py-3 sm:max-2xl:px-2.5">
-                          <span className="block font-mono text-xs font-semibold text-dourado">
-                            {moto.codigo || `#${moto.id}`}
-                          </span>
+                  <tbody>
+                    {motosDaPagina.map((moto) => {
+                      const idMoto = String(moto.id);
+                      const aberta = motoAbertaId === idMoto;
+                      const dias = diasNoEstoque(moto.data_entrada);
 
-                          {rotuloEntrada(moto.tipo_entrada) && (
-                            <span
-                              className={`mt-1 inline-flex rounded-md border px-1.5 py-0.5 text-[10px] font-semibold ${classeEntrada(
-                                moto.tipo_entrada
-                              )}`}
-                            >
-                              {rotuloEntrada(moto.tipo_entrada)}
-                            </span>
-                          )}
-                        </td>
-
-                        <td data-rotulo="Modelo" className="px-4 py-3 sm:max-2xl:px-2.5">
-                          <div className="min-w-[180px] sm:max-2xl:min-w-[150px]">
-                            <p className="font-semibold text-white">
-                              {moto.modelo || "Sem modelo"}
-                            </p>
-                            {moto.versao && (
-                              <p className="mt-0.5 text-xs text-texto-suave">
-                                {moto.versao}
-                              </p>
-                            )}
-                            {/* No notebook Marca, Cor e CC não têm coluna
-                                própria: aparecem aqui, numa linha só. */}
-                            <p className="mt-0.5 hidden text-xs text-zinc-400 sm:max-2xl:block">
-                              {[
-                                moto.marca,
-                                moto.cor,
-                                moto.cilindrada ? `${moto.cilindrada}cc` : "",
-                              ]
-                                .filter(Boolean)
-                                .join(" · ")}
-                            </p>
-                          </div>
-                        </td>
-
-                        <td data-rotulo="Marca" className="whitespace-nowrap px-4 py-3 sm:max-2xl:hidden text-sm text-zinc-300">
-                          {moto.marca || "—"}
-                        </td>
-
-                        <td data-rotulo="Ano" className="whitespace-nowrap px-4 py-3 sm:max-2xl:px-2.5 text-sm text-zinc-300">
-                          {anoFab}/{anoMod}
-                        </td>
-
-                        <td data-rotulo="Cor" className="whitespace-nowrap px-4 py-3 sm:max-2xl:hidden text-sm">
-                          <strong className="font-bold text-white">
-                            {moto.cor || "—"}
-                          </strong>
-                        </td>
-
-                        <td data-rotulo="Placa" className="whitespace-nowrap px-4 py-3 sm:max-2xl:px-2.5 font-mono text-base font-bold text-zinc-200 sm:max-2xl:text-sm">
-                          <span className="inline-flex items-center gap-1.5">
-                            {moto.placa || "—"}
-                            {moto.placa && (
-                              <CopiarValor valor={moto.placa} titulo="Copiar placa (pra simulação)" />
-                            )}
-                          </span>
-                        </td>
-
-                        <td data-rotulo="CC" className="whitespace-nowrap px-4 py-3 sm:max-2xl:hidden text-right text-sm text-zinc-300">
-                          {moto.cilindrada
-                            ? `${moto.cilindrada}cc`
-                            : "—"}
-                        </td>
-
-                        <td data-rotulo="KM" className="whitespace-nowrap px-4 py-3 sm:max-2xl:px-2.5 text-right text-sm text-zinc-300">
-                          {formatarKm(moto.quilometragem)}
-                        </td>
-
-                        <td data-rotulo="Valor anunciado" className="whitespace-nowrap px-4 py-3 sm:max-2xl:px-2.5 text-right font-bold text-dourado">
-                          {formatarMoeda(Number(moto.preco_anunciado || 0))}
-                        </td>
-
-                        <td data-rotulo="Entrada (Santander)" className="whitespace-nowrap px-4 py-3 sm:max-2xl:hidden text-right text-sm">
-                          {moto.fipe_valor ? (
-                            (() => {
-                              const limite = Number(moto.fipe_valor) * LIMITE_SANTANDER;
-                              const entrada = Number(moto.preco_anunciado || 0) - limite;
-                              return entrada > 0 ? (
-                                <span className="font-bold text-amber-400" title={`Limite sem entrada: ${formatarMoeda(limite)}`}>
-                                  {formatarMoeda(entrada)}
-                                </span>
-                              ) : (
-                                <span className="text-zinc-400" title={`Limite sem entrada: ${formatarMoeda(limite)}`}>
-                                  Sem entrada
-                                </span>
-                              );
-                            })()
-                          ) : (
-                            <span className="text-zinc-500" title="Vincule a moto à FIPE na ficha dela">
-                              Sem FIPE
-                            </span>
-                          )}
-                        </td>
-
-                        <td data-rotulo="Status" className="whitespace-nowrap px-4 py-3 sm:max-2xl:px-2.5">
-                          <span
-                            className={`inline-flex rounded-lg border px-2.5 py-1 text-xs font-semibold ${classeStatus(
-                              moto.status
-                            )}`}
-                          >
-                            {rotuloStatus(moto.status)}
-                          </span>
-
-                          {/* No notebook a data de entrada não tem
-                              coluna própria: vem aqui, embaixo. */}
-                          <span className="mt-1 hidden text-xs text-zinc-400 sm:max-2xl:block">
-                            {formatarData(moto.data_entrada).slice(0, 5)}
-                            {diasNoEstoque(moto.data_entrada) !== null
-                              ? ` · ${diasNoEstoque(moto.data_entrada)} ${
-                                  diasNoEstoque(moto.data_entrada) === 1 ? "dia" : "dias"
-                                }`
-                              : ""}
-                          </span>
-                        </td>
-
-                        <td data-rotulo="Data entrada" className="whitespace-nowrap px-4 py-3 sm:max-2xl:hidden text-sm text-zinc-300">
-                          {formatarData(moto.data_entrada)}
-
-                          {diasNoEstoque(moto.data_entrada) !== null && (
-                            <span className="mt-0.5 block text-xs text-zinc-400">
-                              {diasNoEstoque(moto.data_entrada)}{" "}
-                              {diasNoEstoque(moto.data_entrada) === 1
-                                ? "dia"
-                                : "dias"}{" "}
-                              no estoque
-                            </span>
-                          )}
-                        </td>
-
-                        <td
-                          className="px-4 py-3 sm:max-2xl:px-2.5"
-                          onClick={(event) =>
-                            event.stopPropagation()
-                          }
-                        >
-                          <div className="flex items-center justify-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                alternarDetalhesMoto(
-                                  moto
+                      return (
+                        <Fragment key={idMoto}>
+                          {/*
+                            * Clicar na linha abre a ficha completa da moto
+                            * (29/10/2026, a pedido da loja). Os detalhes
+                            * abrem na seta ao lado do nome.
+                            */}
+                          <tr
+                            onClick={(evento) => {
+                              if (
+                                (evento.target as HTMLElement).closest(
+                                  "a, button, input, label"
                                 )
-                              }
-                              title={
-                                aberta
-                                  ? "Fechar detalhes"
-                                  : "Ver detalhes"
-                              }
-                              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-grafite-claro bg-preto text-zinc-300 transition hover:border-dourado hover:text-dourado"
-                            >
-                              <ChevronDown
-                                size={17}
-                                className={`transition-transform ${
-                                  aberta
-                                    ? "rotate-180"
-                                    : ""
-                                }`}
-                              />
-                            </button>
+                              )
+                                return;
 
-                            <Link
-                              href={`/motos/${moto.id}`}
-                              title="Abrir cadastro completo"
-                              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-grafite-claro bg-preto text-zinc-300 transition hover:border-dourado hover:text-dourado"
-                            >
-                              <Eye size={16} />
-                            </Link>
+                              router.push(`/motos/${moto.id}`);
+                            }}
+                            className={`${visual.linha} ${
+                              aberta ? visual.linhaAberta : ""
+                            }`}
+                            title="Clique para abrir a ficha da moto"
+                          >
+                            <td className={visual.encolher}>
+                              <span className={`${visual.txtCodigo} block`}>
+                                {moto.codigo || `#${moto.id}`}
+                              </span>
+                              <SeloEntrada tipo={moto.tipo_entrada} />
+                            </td>
 
-                            {disponivel && (
+                            <td className={visual.itemCelula}>
                               <button
                                 type="button"
-                                disabled={salvandoCapaId === idMoto}
-                                onClick={(evento) => {
-                                  /* A linha inteira abre os detalhes;
-                                     o clique na estrela para aqui. */
-                                  evento.stopPropagation();
-                                  alternarCapa(moto);
-                                }}
-                                title={
-                                  moto.na_capa
-                                    ? "Esta na capa do site - clique para tirar"
-                                    : "Por esta moto na capa do site"
-                                }
-                                className={`inline-flex h-9 w-9 items-center justify-center rounded-lg border transition disabled:opacity-50 ${
-                                  moto.na_capa
-                                    ? "border-dourado bg-dourado text-preto"
-                                    : "border-grafite-claro bg-preto text-zinc-300 hover:border-dourado hover:text-dourado"
-                                }`}
+                                onClick={() => alternarDetalhesMoto(moto)}
+                                aria-expanded={aberta}
+                                className="flex min-w-0 items-center gap-1.5 text-left"
+                                title={aberta ? "Fechar detalhes" : "Ver detalhes"}
                               >
-                                <Star
+                                <span className={visual.txtItem}>
+                                  {moto.modelo || "Sem modelo"}
+                                  {moto.versao ? ` ${moto.versao}` : ""}
+                                </span>
+                                <ChevronDown
                                   size={16}
-                                  fill={moto.na_capa ? "currentColor" : "none"}
+                                  className={`${visual.seta} ${
+                                    aberta ? visual.setaAberta : ""
+                                  }`}
                                 />
                               </button>
-                            )}
 
-                            {disponivel && (
-                              <Link
-                                href={`/vendas?moto=${encodeURIComponent(
-                                  String(moto.id)
-                                )}`}
-                                title="Vender moto"
-                                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-dourado/60 bg-dourado/10 text-dourado transition hover:bg-dourado hover:text-preto"
-                              >
-                                <ShoppingCart size={16} />
-                              </Link>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
+                              <span className={`${visual.txtSuave} block`}>
+                                {[
+                                  moto.marca,
+                                  moto.cor,
+                                  moto.cilindrada ? `${moto.cilindrada}cc` : "",
+                                ]
+                                  .filter(Boolean)
+                                  .join(" · ")}
+                                {/* No notebook Ano e KM não têm coluna:
+                                    vêm aqui, na mesma linha. */}
+                                <span className={visual.soEstreito}>
+                                  {` · ${moto.ano_fabricacao || "—"}/${
+                                    moto.ano_modelo || "—"
+                                  } · ${formatarKm(moto.quilometragem)} km`}
+                                </span>
+                              </span>
+                            </td>
+
+                            <td className={`${visual.encolher} ${visual.colLarga}`}>
+                              <span className={visual.txtData}>
+                                {moto.ano_fabricacao || "—"}/
+                                {moto.ano_modelo || "—"}
+                              </span>
+                            </td>
+
+                            <td className={visual.encolher}>
+                              <span className="inline-flex items-center gap-1.5">
+                                <span className={visual.txtPlaca}>
+                                  {moto.placa || "—"}
+                                </span>
+                                {moto.placa && (
+                                  <CopiarValor
+                                    valor={moto.placa}
+                                    titulo="Copiar placa (pra simulação)"
+                                  />
+                                )}
+                              </span>
+                            </td>
+
+                            <td className={`${visual.encolher} ${visual.colLarga}`}>
+                              <span className={visual.txtData}>
+                                {formatarKm(moto.quilometragem)}
+                              </span>
+                            </td>
+
+                            <td className={visual.encolher}>
+                              <span className={visual.txtOuro}>
+                                {formatarMoeda(Number(moto.preco_anunciado || 0))}
+                              </span>
+                            </td>
+
+                            <td className={`${visual.encolher} ${visual.colLarga}`}>
+                              <TextoSantander moto={moto} />
+                            </td>
+
+                            <td className={visual.encolher}>
+                              <SeloStatus status={moto.status} />
+                              {dias !== null && (
+                                <span className={`${visual.txtSuave} mt-1 block`}>
+                                  {dias} {dias === 1 ? "dia" : "dias"}
+                                </span>
+                              )}
+                            </td>
+
+                            <td className={visual.encolher}>
+                              <BotoesDaMoto
+                                moto={moto}
+                                salvandoCapa={salvandoCapaId === idMoto}
+                                aoAlternarCapa={() => alternarCapa(moto)}
+                              />
+                            </td>
+                          </tr>
+
+                          {aberta && (
+                            <tr className={visual.detalhesLinha}>
+                              <td colSpan={9} className="!px-5 !py-4">
+                                <DetalhesDaMoto
+                                  moto={moto}
+                                  editando={motoEditandoId === idMoto}
+                                  salvando={salvandoItensId === idMoto}
+                                  itensEdicao={itensEdicao}
+                                  aoMudarItem={(campo, valor) =>
+                                    setItensEdicao((atual) => ({
+                                      ...atual,
+                                      [campo]: valor,
+                                    }))
+                                  }
+                                  aoEditar={() => iniciarEdicaoItens(moto)}
+                                  aoSalvar={() => salvarItensMoto(moto)}
+                                  aoCancelar={cancelarEdicaoItens}
+                                  mensagem={mensagemItens}
+                                  erro={erroItens}
+                                />
+                              </td>
+                            </tr>
+                          )}
+                        </Fragment>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* CELULAR E TABLET: cartões */}
+
+              <div className="lg:hidden">
+                {motosDaPagina.map((moto) => {
+                  const idMoto = String(moto.id);
+                  const aberta = motoAbertaId === idMoto;
+                  const dias = diasNoEstoque(moto.data_entrada);
+
+                  return (
+                    <article
+                      key={idMoto}
+                      className={`${visual.cartaoVenda} ${
+                        aberta ? visual.cartaoVendaAberto : ""
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex min-w-0 flex-wrap items-center gap-2">
+                          <SeloStatus status={moto.status} />
+                          <span className={visual.txtCodigo}>
+                            {moto.codigo || `#${moto.id}`}
+                          </span>
+                          <SeloEntrada tipo={moto.tipo_entrada} />
+                        </div>
+
+                        <span className={visual.txtOuro}>
+                          {formatarMoeda(Number(moto.preco_anunciado || 0))}
+                        </span>
+                      </div>
+
+                      <Link
+                        href={`/motos/${moto.id}`}
+                        className={`${visual.txtItem} mt-2 block text-[15px]`}
+                      >
+                        {moto.modelo || "Sem modelo"}
+                        {moto.versao ? ` ${moto.versao}` : ""}
+                      </Link>
+
+                      <p className={`${visual.txtSuave} mt-0.5`}>
+                        {[
+                          moto.marca,
+                          `${moto.ano_fabricacao || "—"}/${moto.ano_modelo || "—"}`,
+                          moto.cor,
+                          `${formatarKm(moto.quilometragem)} km`,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
+
+                      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className={visual.txtPlaca}>
+                            {moto.placa || "Sem placa"}
+                          </span>
+                          {moto.placa && (
+                            <CopiarValor
+                              valor={moto.placa}
+                              titulo="Copiar placa (pra simulação)"
+                            />
+                          )}
+                        </span>
+
+                        {dias !== null && (
+                          <span className={visual.txtSuave}>
+                            {dias} {dias === 1 ? "dia" : "dias"} no estoque
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="mt-3 flex items-center justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() => alternarDetalhesMoto(moto)}
+                          aria-expanded={aberta}
+                          className={visual.abrir}
+                        >
+                          {aberta ? "Fechar detalhes" : "Ver detalhes"}
+                          <ChevronDown
+                            size={16}
+                            className={`${visual.seta} ${
+                              aberta ? visual.setaAberta : ""
+                            }`}
+                          />
+                        </button>
+
+                        <BotoesDaMoto
+                          moto={moto}
+                          salvandoCapa={salvandoCapaId === idMoto}
+                          aoAlternarCapa={() => alternarCapa(moto)}
+                        />
+                      </div>
 
                       {aberta && (
-                        <tr className="border-b border-dourado/20 bg-preto/55">
-                          <td
-                            colSpan={12}
-                            className="px-5 py-5"
-                          >
-                            <div className="rounded-xl border border-dourado/20 bg-grafite p-5">
-                              <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-                                <div>
-                                  <p className="text-xs font-bold uppercase tracking-[0.2em] text-dourado">
-                                    Informações da moto
-                                  </p>
-                                  <h3 className="mt-1 text-lg font-bold text-white">
-                                    {[
-                                      moto.marca,
-                                      moto.modelo,
-                                      moto.versao,
-                                    ]
-                                      .filter(Boolean)
-                                      .join(" ") ||
-                                      "Moto"}
-                                  </h3>
-                                  <p className="mt-1 text-xs text-texto-suave">
-                                    {moto.codigo ||
-                                      `#${moto.id}`}
-                                    {moto.placa
-                                      ? ` · ${moto.placa}`
-                                      : ""}
-                                  </p>
-                                </div>
-
-                                {!editando && (
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      iniciarEdicaoItens(
-                                        moto
-                                      )
-                                    }
-                                    className="inline-flex items-center justify-center gap-2 rounded-lg border border-dourado/50 px-4 py-2 text-sm font-semibold text-dourado transition hover:bg-dourado/10"
-                                  >
-                                    <Pencil
-                                      size={15}
-                                    />
-                                    Editar informações
-                                  </button>
-                                )}
-                              </div>
-
-                              {!editando ? (
-                                <div className="mt-5 grid gap-3 sm:grid-cols-3">
-                                  {[
-                                    {
-                                      label:
-                                        "Manual",
-                                      ativo:
-                                        Boolean(
-                                          moto.possui_manual
-                                        ),
-                                    },
-                                    {
-                                      label:
-                                        "Chave reserva",
-                                      ativo:
-                                        Boolean(
-                                          moto.possui_chave_reserva
-                                        ),
-                                    },
-                                    {
-                                      label:
-                                        "Único dono",
-                                      ativo:
-                                        Boolean(
-                                          moto.unico_dono
-                                        ),
-                                    },
-                                  ].map(
-                                    (item) => (
-                                      <div
-                                        key={
-                                          item.label
-                                        }
-                                        className={`rounded-xl border p-4 ${
-                                          item.ativo
-                                            ? "border-green-800/70 bg-green-950/20"
-                                            : "border-zinc-800 bg-preto/40"
-                                        }`}
-                                      >
-                                        <p className="text-xs text-texto-suave">
-                                          {
-                                            item.label
-                                          }
-                                        </p>
-                                        <p
-                                          className={`mt-1 flex items-center gap-2 font-bold ${
-                                            item.ativo
-                                              ? "text-green-300"
-                                              : "text-zinc-500"
-                                          }`}
-                                        >
-                                          {item.ativo && (
-                                            <Check
-                                              size={
-                                                16
-                                              }
-                                            />
-                                          )}
-                                          {item.ativo
-                                            ? "Sim"
-                                            : "Não"}
-                                        </p>
-                                      </div>
-                                    )
-                                  )}
-                                </div>
-                              ) : (
-                                <div className="mt-5">
-                                  <p className="mb-3 text-sm text-texto-suave">
-                                    Marque somente o que esta moto possui.
-                                  </p>
-
-                                  <div className="grid gap-3 sm:grid-cols-3">
-                                    {[
-                                      {
-                                        campo:
-                                          "possui_manual" as const,
-                                        label:
-                                          "Manual",
-                                      },
-                                      {
-                                        campo:
-                                          "possui_chave_reserva" as const,
-                                        label:
-                                          "Chave reserva",
-                                      },
-                                      {
-                                        campo:
-                                          "unico_dono" as const,
-                                        label:
-                                          "Único dono",
-                                      },
-                                    ].map(
-                                      (item) => (
-                                        <label
-                                          key={
-                                            item.campo
-                                          }
-                                          className={`flex cursor-pointer items-center justify-between rounded-xl border p-4 transition ${
-                                            itensEdicao[
-                                              item
-                                                .campo
-                                            ]
-                                              ? "border-dourado/60 bg-dourado/10"
-                                              : "border-zinc-800 bg-preto/40"
-                                          }`}
-                                        >
-                                          <span className="font-semibold text-white">
-                                            {
-                                              item.label
-                                            }
-                                          </span>
-
-                                          <input
-                                            type="checkbox"
-                                            checked={
-                                              itensEdicao[
-                                                item
-                                                  .campo
-                                              ]
-                                            }
-                                            onChange={(
-                                              event
-                                            ) =>
-                                              setItensEdicao(
-                                                (
-                                                  atual
-                                                ) => ({
-                                                  ...atual,
-                                                  [item.campo]:
-                                                    event
-                                                      .target
-                                                      .checked,
-                                                })
-                                              )
-                                            }
-                                            className="h-5 w-5 accent-[#d4af37]"
-                                          />
-                                        </label>
-                                      )
-                                    )}
-                                  </div>
-
-                                  <div className="mt-4 flex flex-wrap gap-3">
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        salvarItensMoto(
-                                          moto
-                                        )
-                                      }
-                                      disabled={
-                                        salvandoItensId ===
-                                        idMoto
-                                      }
-                                      className="inline-flex items-center gap-2 rounded-lg bg-dourado px-4 py-2 text-sm font-bold text-preto transition hover:bg-dourado-claro disabled:cursor-not-allowed disabled:opacity-60"
-                                    >
-                                      <Save
-                                        size={
-                                          16
-                                        }
-                                      />
-                                      {salvandoItensId ===
-                                      idMoto
-                                        ? "Salvando..."
-                                        : "Salvar alterações"}
-                                    </button>
-
-                                    <button
-                                      type="button"
-                                      onClick={
-                                        cancelarEdicaoItens
-                                      }
-                                      disabled={
-                                        salvandoItensId ===
-                                        idMoto
-                                      }
-                                      className="rounded-lg border border-zinc-700 px-4 py-2 text-sm font-semibold text-zinc-300 hover:border-zinc-500"
-                                    >
-                                      Cancelar
-                                    </button>
-                                  </div>
-                                </div>
-                              )}
-
-                              {mensagemItens && (
-                                <p className="mt-4 text-sm font-semibold text-green-400">
-                                  {
-                                    mensagemItens
-                                  }
-                                </p>
-                              )}
-
-                              {erroItens && (
-                                <p className="mt-4 text-sm font-semibold text-red-400">
-                                  {erroItens}
-                                </p>
-                              )}
-                            </div>
-                          </td>
-                        </tr>
+                        <div className="mt-3">
+                          <DetalhesDaMoto
+                            moto={moto}
+                            editando={motoEditandoId === idMoto}
+                            salvando={salvandoItensId === idMoto}
+                            itensEdicao={itensEdicao}
+                            aoMudarItem={(campo, valor) =>
+                              setItensEdicao((atual) => ({
+                                ...atual,
+                                [campo]: valor,
+                              }))
+                            }
+                            aoEditar={() => iniciarEdicaoItens(moto)}
+                            aoSalvar={() => salvarItensMoto(moto)}
+                            aoCancelar={cancelarEdicaoItens}
+                            mensagem={mensagemItens}
+                            erro={erroItens}
+                          />
+                        </div>
                       )}
-                      </Fragment>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </>
+          )}
 
-          <div className="flex flex-col gap-4 border-t border-grafite-claro bg-preto/40 px-4 py-4 lg:flex-row lg:items-center lg:justify-between">
-            <p className="text-sm text-texto-suave">
+          {/* RODAPÉ: contagem e páginas */}
+
+          <div
+            className={`${visual.rodape} flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between`}
+          >
+            <span>
               {motosFiltradas.length === 0
                 ? "Nenhuma moto para exibir"
                 : `Mostrando ${inicio + 1} a ${fim} de ${motosFiltradas.length} ${
                     motosFiltradas.length === 1 ? "moto" : "motos"
-                  }`}
-            </p>
+                  } · ${ITENS_POR_PAGINA} por página`}
+            </span>
 
-            <div className="flex flex-wrap items-center justify-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() =>
-                  setPagina((atual) => Math.max(1, atual - 1))
-                }
+                onClick={() => setPagina((atual) => Math.max(1, atual - 1))}
                 disabled={pagina <= 1}
-                className="inline-flex h-10 items-center gap-2 rounded-lg border border-grafite-claro px-3 text-sm font-semibold text-zinc-300 transition hover:border-dourado hover:text-dourado disabled:cursor-not-allowed disabled:opacity-30"
+                className={visual.pagina}
+                aria-label="Página anterior"
               >
                 <ChevronLeft size={17} />
-                Anterior
               </button>
 
               {paginasVisiveis(pagina, totalPaginas).map((item, index) =>
                 item === "..." ? (
-                  <span
-                    key={`reticencias-${index}`}
-                    className="inline-flex h-10 w-8 items-center justify-center text-zinc-500"
-                  >
+                  <span key={`reticencias-${index}`} className={visual.txtSuave}>
                     ...
                   </span>
                 ) : (
@@ -1793,10 +1790,9 @@ export default function EstoquePage() {
                     key={item}
                     type="button"
                     onClick={() => setPagina(item)}
-                    className={`h-10 min-w-10 rounded-lg border px-3 text-sm font-bold transition ${
-                      pagina === item
-                        ? "border-dourado bg-dourado text-preto"
-                        : "border-grafite-claro text-zinc-300 hover:border-dourado hover:text-dourado"
+                    aria-current={pagina === item ? "page" : undefined}
+                    className={`${visual.pagina} ${
+                      pagina === item ? visual.paginaAtiva : ""
                     }`}
                   >
                     {item}
@@ -1807,23 +1803,17 @@ export default function EstoquePage() {
               <button
                 type="button"
                 onClick={() =>
-                  setPagina((atual) =>
-                    Math.min(totalPaginas, atual + 1)
-                  )
+                  setPagina((atual) => Math.min(totalPaginas, atual + 1))
                 }
                 disabled={pagina >= totalPaginas}
-                className="inline-flex h-10 items-center gap-2 rounded-lg border border-grafite-claro px-3 text-sm font-semibold text-zinc-300 transition hover:border-dourado hover:text-dourado disabled:cursor-not-allowed disabled:opacity-30"
+                className={visual.pagina}
+                aria-label="Próxima página"
               >
-                Próximo
                 <ChevronRight size={17} />
               </button>
             </div>
-
-            <div className="text-right text-xs text-zinc-500">
-              {ITENS_POR_PAGINA} por página
-            </div>
           </div>
-        </section>
+        </div>
       </div>
     </main>
   );

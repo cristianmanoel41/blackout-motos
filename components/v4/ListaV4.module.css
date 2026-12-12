@@ -1,6 +1,6 @@
 /*
- * Tela de Vendas (histórico) no mesmo desenho do dashboard:
- * preto/grafite com destaque dourado.
+ * Listas do sistema (Vendas e Estoque) no mesmo desenho do
+ * dashboard: preto/grafite com destaque dourado.
  *
  * O tema geral (blackout-brand-final.css e v4-sistema.css) pinta
  * td, th, select e input com !important. Por isso as cores daqui
@@ -9,7 +9,7 @@
  * que estiver dentro delas).
  */
 
-.vendas {
+.tela {
   color: #e8eaed;
 }
 
@@ -36,8 +36,8 @@
 
 /* ---------- Botões do cabeçalho ---------- */
 
-.vendas a.botaoEscuro,
-.vendas a.botaoOuro {
+.tela :is(a, button).botaoEscuro,
+.tela a.botaoOuro {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -49,24 +49,24 @@
   transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
 }
 
-.vendas a.botaoEscuro {
+.tela :is(a, button).botaoEscuro {
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: #0f1012;
   color: #f1f3f5 !important;
 }
 
-.vendas a.botaoEscuro:hover {
+.tela :is(a, button).botaoEscuro:hover:not(:disabled) {
   border-color: rgba(224, 177, 41, 0.55);
   color: #e0b129 !important;
 }
 
-.vendas a.botaoOuro {
+.tela a.botaoOuro {
   border: 1px solid #e0b129;
   background: #e0b129;
   color: #0b0b0c !important;
 }
 
-.vendas a.botaoOuro:hover {
+.tela a.botaoOuro:hover {
   background: #ecc03f;
 }
 
@@ -141,7 +141,7 @@
   background: #0f1012;
 }
 
-.vendas .segmento button {
+.tela .segmento button {
   min-height: 38px;
   padding: 0 18px;
   border-radius: 9px;
@@ -151,11 +151,11 @@
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.vendas .segmento button:hover {
+.tela .segmento button:hover {
   color: #e0b129 !important;
 }
 
-.vendas .segmento button.segmentoAtivo {
+.tela .segmento button.segmentoAtivo {
   background: #e0b129;
   color: #0b0b0c !important;
 }
@@ -191,9 +191,9 @@
  * Aqui o select fica invisível dentro da moldura; precisa de mais
  * peso que aquela regra.
  */
-.vendas .seletor select.campo,
-.vendas .seletor select.campo:hover,
-.vendas .seletor select.campo:focus {
+.tela .seletor select.campo,
+.tela .seletor select.campo:hover,
+.tela .seletor select.campo:focus {
   flex: 1;
   min-width: 0;
   appearance: none;
@@ -256,7 +256,7 @@
 
 /* O tema pinta o cabeçalho de toda tabela (:root:root [data-v4]
    main thead th); aqui ele segue a prévia: maior e sem caixa alta. */
-:root:root .vendas .tabela thead th {
+:root:root .tela .tabela thead th {
   padding: 14px 14px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
   background: #121315 !important;
@@ -275,7 +275,7 @@
 }
 
 /* Colunas curtas encolhem até o conteúdo; a sobra fica com o Item. */
-.vendas .tabela .encolher {
+.tela .tabela .encolher {
   width: 1%;
   white-space: nowrap;
 }
@@ -298,7 +298,7 @@
 }
 
 @media (max-width: 1439px) {
-  .vendas .tabela .colVendedor {
+  .tela .tabela .colVendedor {
     display: none;
   }
 
@@ -314,19 +314,19 @@
   cursor: pointer;
 }
 
-.vendas .tabela tbody tr.linhaAberta,
-.vendas .tabela tbody tr.linhaAberta:hover {
+.tela .tabela tbody tr.linhaAberta,
+.tela .tabela tbody tr.linhaAberta:hover {
   background: rgba(224, 177, 41, 0.04) !important;
 }
 
-.vendas .tabela tbody tr.grupo,
-.vendas .tabela tbody tr.grupo:hover {
+.tela .tabela tbody tr.grupo,
+.tela .tabela tbody tr.grupo:hover {
   background: #0b0b0d !important;
   cursor: default;
 }
 
-.vendas .tabela tbody tr.detalhesLinha,
-.vendas .tabela tbody tr.detalhesLinha:hover {
+.tela .tabela tbody tr.detalhesLinha,
+.tela .tabela tbody tr.detalhesLinha:hover {
   background: #0b0b0d !important;
   cursor: default;
 }
@@ -445,7 +445,7 @@
 
 /* ---------- Botões da linha ---------- */
 
-.vendas .botaoIcone {
+.tela .botaoIcone {
   display: inline-grid;
   flex-shrink: 0;
   width: 40px;
@@ -458,25 +458,25 @@
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
-.vendas .botaoIcone:hover,
-.vendas .botaoIcone[aria-expanded='true'] {
+.tela .botaoIcone:hover,
+.tela .botaoIcone[aria-expanded='true'] {
   border-color: rgba(224, 177, 41, 0.6);
   color: #e0b129 !important;
 }
 
-.vendas a.botaoZap {
+.tela a.botaoZap {
   border-color: rgba(34, 197, 94, 0.55);
   background: rgba(22, 101, 52, 0.35);
   color: #4ade80 !important;
 }
 
-.vendas a.botaoZap:hover {
+.tela a.botaoZap:hover {
   border-color: #22c55e;
   background: rgba(22, 101, 52, 0.55);
   color: #86efac !important;
 }
 
-.vendas .abrir {
+.tela .abrir {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -489,7 +489,7 @@
   font-weight: 600 !important;
 }
 
-.vendas .abrir:hover {
+.tela .abrir:hover {
   border-color: rgba(224, 177, 41, 0.6);
   color: #e0b129 !important;
 }
@@ -517,7 +517,7 @@
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
 }
 
-.vendas .menu :is(a, button) {
+.tela .menu :is(a, button) {
   display: flex;
   width: 100%;
   align-items: center;
@@ -530,8 +530,8 @@
   text-align: left;
 }
 
-.vendas .menu :is(a, button):hover,
-.vendas .menu :is(a, button):focus-visible {
+.tela .menu :is(a, button):hover,
+.tela .menu :is(a, button):focus-visible {
   background: rgba(224, 177, 41, 0.1);
   color: #e0b129 !important;
 }
@@ -663,4 +663,192 @@
   color: #9b9ba3 !important;
   font-size: 14px;
   text-align: center;
+}
+
+/* ---------- Estoque ---------- */
+
+.tela :is(a, button).botaoEscuro:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.bloco {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  background: #0f1012;
+}
+
+.blocoTitulo {
+  color: #f6f6f7 !important;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.txtOuro {
+  color: #e0b129 !important;
+  font-weight: 800;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.txtAlerta {
+  color: #fbbf24 !important;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.txtCodigo {
+  color: #e0b129 !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.txtPlaca {
+  color: #e4e4e7 !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Linha do mês nas vendas por mês, e chips de cilindrada. */
+.mesLinha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 2px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  font-size: 14px;
+}
+
+.tela .chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  background: #121315;
+  color: #d4d4d8 !important;
+  font-size: 13.5px;
+  font-weight: 600 !important;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+  align-items: center;
+}
+
+.tela .chip:hover {
+  border-color: rgba(224, 177, 41, 0.55);
+}
+
+.chipNumero {
+  color: #f6f6f7 !important;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.tela .chip.chipAtivo {
+  border-color: #e0b129;
+  background: #e0b129;
+  color: #0b0b0c !important;
+}
+
+.tela .chip.chipAtivo .chipNumero {
+  color: #0b0b0c !important;
+}
+
+/* Botão de ícone dourado (vender) e o marcado (na capa). */
+.tela a.botaoVender {
+  border-color: rgba(224, 177, 41, 0.6);
+  background: rgba(224, 177, 41, 0.1);
+  color: #e0b129 !important;
+}
+
+.tela a.botaoVender:hover {
+  background: #e0b129;
+  color: #0b0b0c !important;
+}
+
+.tela button.botaoMarcado,
+.tela button.botaoMarcado:hover {
+  border-color: #e0b129;
+  background: #e0b129;
+  color: #0b0b0c !important;
+}
+
+.tela .botaoIcone:disabled {
+  opacity: 0.5;
+}
+
+/* Paginação no rodapé da lista. */
+.tela .pagina {
+  display: inline-grid;
+  min-width: 38px;
+  height: 38px;
+  place-items: center;
+  padding: 0 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  color: #d4d4d8 !important;
+  font-size: 13.5px;
+  font-weight: 700 !important;
+}
+
+.tela .pagina:hover:not(:disabled) {
+  border-color: rgba(224, 177, 41, 0.55);
+  color: #e0b129 !important;
+}
+
+.tela .pagina:disabled {
+  cursor: not-allowed;
+  opacity: 0.3;
+}
+
+.tela .pagina.paginaAtiva {
+  border-color: #e0b129;
+  background: #e0b129;
+  color: #0b0b0c !important;
+}
+
+/*
+ * Coluna que só cabe em tela larga. No notebook (até 1440px) ela
+ * some e o dado aparece embaixo do nome (soEstreito) ou nos
+ * detalhes.
+ */
+.soEstreito {
+  display: none;
+}
+
+@media (max-width: 1439px) {
+  .tela .tabela .colLarga {
+    display: none;
+  }
+
+  .soEstreito {
+    display: inline;
+  }
+}
+
+/* Manual, chave reserva e único dono. */
+.itemSim {
+  border-color: rgba(34, 197, 94, 0.45);
+  background: rgba(22, 101, 52, 0.15);
+}
+
+.tela label.itemMarcavel {
+  display: flex;
+  cursor: pointer;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.tela label.itemMarcavelAtivo {
+  border-color: rgba(224, 177, 41, 0.6);
+  background: rgba(224, 177, 41, 0.08);
 }

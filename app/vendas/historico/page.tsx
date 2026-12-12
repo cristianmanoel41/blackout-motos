@@ -8,7 +8,7 @@ import { comLogradouro } from "@/lib/formatadores/endereco";
 import HistoricoGeral, {
   type RegistroHistorico,
 } from "@/components/HistoricoGeral";
-import estilo from "@/components/HistoricoGeral.module.css";
+import estilo from "@/components/v4/ListaV4.module.css";
 import { Plus, HardHat, TrendingUp } from "lucide-react";
 
 /*
@@ -559,7 +559,7 @@ export default async function HistoricoVendasPage({
   // ==========================================
 
   return (
-    <div className={`${estilo.vendas} mx-auto w-full max-w-[1720px] pb-6`}>
+    <div className={`${estilo.tela} mx-auto w-full max-w-[1720px] pb-6`}>
       {/* O cabeçalho no mesmo desenho do dashboard. A busca geral
           e o "+ Novo" continuam na barra do topo do sistema. */}
       <header className="mb-5 flex flex-wrap items-end justify-between gap-4 pt-1">
