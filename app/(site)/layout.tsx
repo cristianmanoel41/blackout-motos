@@ -4,6 +4,8 @@ import "./v2.css";
 import "./simulador.css";
 import "./v4.css";
 import "./cores-arte.css";
+/* O padrão do sistema no site (fundo, vidro, dourado): por último. */
+import "./site-tema.css";
 import {
   fonteSite,
   fonteTitulo,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
 import {
@@ -72,6 +72,26 @@ export default function GaleriaMoto({
 
   const total = midias.length;
   const atual = midias[indice];
+
+  /*
+   * A foto de antes, para o deslizar (12/12/2026).
+   *
+   * A troca era um esmaecer rápido. Agora desliza para o lado,
+   * como o carrossel do Instagram. Só a que sai e a que entra
+   * andam com animação: a outra vizinha muda de lado sem
+   * animar, para não atravessar a foto na frente de quem vê.
+   */
+  const [vistas, setVistas] = useState({ agora: indice, antes: indice });
+
+  /* Quem pediu menos movimento no aparelho troca sem deslizar. */
+  const menosMovimento = useSyncExternalStore(
+    () => () => {},
+    () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    () => false
+  );
+  if (vistas.agora !== indice) {
+    setVistas({ agora: indice, antes: vistas.agora });
+  }
 
   const passar = useCallback(
     (quanto: number) => {
@@ -338,6 +358,14 @@ export default function GaleriaMoto({
 
             const esta = posicao === indice;
 
+            /* -1 à esquerda, 0 na tela, +1 à direita. */
+            const lado = esta
+              ? 0
+              : posicao === (indice + 1) % total
+              ? 1
+              : -1;
+            const anda = esta || posicao === vistas.antes;
+
             if (midia.tipo === "video") {
               return esta ? (
                 <video
@@ -354,16 +382,30 @@ export default function GaleriaMoto({
             }
 
             return (
-              <button
+              /*
+               * Quem desliza é esta caixa, e não o botão: o tema
+               * antigo põe em todo "main button" uma transição de
+               * 0,12s e um translateY ao pressionar, com
+               * !important - no botão, a foto pulava ao toque.
+               */
+              <div
                 key={midia.url}
+                style={{
+                  transform: `translateX(${lado * 100}%)`,
+                  transition:
+                    anda && !menosMovimento
+                      ? "transform 650ms cubic-bezier(0.22, 0.61, 0.36, 1)"
+                      : "none",
+                }}
+                className={`absolute inset-0 ${esta ? "z-[1]" : ""}`}
+              >
+              <button
                 type="button"
                 tabIndex={esta ? 0 : -1}
                 aria-hidden={!esta}
                 onClick={() => setCheia(true)}
                 aria-label="Abrir foto em tela cheia"
-                className={`absolute inset-0 cursor-zoom-in transition-opacity duration-500 ease-out ${
-                  esta ? "z-[1] opacity-100" : "opacity-0"
-                }`}
+                className="absolute inset-0 cursor-zoom-in"
               >
                 {/* Fundo desfocado: foto em pé não deixa faixa preta. */}
                 <Image
@@ -393,6 +435,7 @@ export default function GaleriaMoto({
                   className="object-contain"
                 />
               </button>
+              </div>
             );
           })}
         </div>

@@ -1,0 +1,147 @@
+/*
+ * ============================================================
+ * TEMA DO SITE - o mesmo padrão do sistema (12/12/2026)
+ *
+ * O site passa a usar a identidade do painel (app/orca-tema.css):
+ * fundo de fibra de carbono com linhas douradas, cartões em
+ * vidro grafite, cabeçalho em vidro e o dourado #EAB308.
+ *
+ * Vem por último na moldura do site (app/(site)/layout.tsx),
+ * depois do cores-arte.css, e só mexe na aparência. Os botões
+ * claros e o verde do WhatsApp (aprovados em 18/11/2026) ficam.
+ *
+ * Desempenho: no celular os cartões não levam desfoque (pesa
+ * na rolagem e na nota do PageSpeed); ficam só mais fechados.
+ * A imagem do fundo do celular é a versão de 19 KB.
+ * ============================================================
+ */
+
+.site-blackout.v2 {
+  --ouro: #eab308;
+  --ouro-claro: #facc15;
+  --ouro-texto: #eab308;
+  --ouro-fundo: rgba(234, 179, 8, 0.08);
+  --ouro-rgb: 234, 179, 8;
+
+  --site-vidro: rgba(24, 24, 27, 0.85);
+  --site-vidro-celular: rgba(20, 20, 23, 0.94);
+  --site-faixa: rgba(9, 9, 11, 0.55);
+  --site-borda: rgba(255, 255, 255, 0.08);
+  --site-raio: 14px;
+  --site-sombra:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 10px 30px rgba(0, 0, 0, 0.35);
+  --site-sombra-ouro:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 0 0 1px rgba(var(--ouro-rgb), 0.14),
+    0 14px 36px rgba(0, 0, 0, 0.45),
+    0 0 30px -8px rgba(var(--ouro-rgb), 0.22);
+
+  position: relative;
+  isolation: isolate;
+  background: transparent !important;
+}
+
+/* ---------- O fundo, fixo atrás de tudo ---------- */
+
+.site-blackout.v2::before {
+  content: '';
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: #09090b url('/fundo-sistema.webp') center / cover no-repeat;
+}
+
+@media (max-width: 767px) {
+  .site-blackout.v2::before {
+    background-image: url('/fundo-sistema-celular.webp');
+    background-position: 70% center;
+  }
+}
+
+html:has(.site-blackout.v2),
+body:has(.site-blackout.v2) {
+  background: #09090b;
+}
+
+/* As faixas que eram pretas chapadas deixam o fundo aparecer. */
+.site-blackout.v2 .cinema,
+.v2 .cinema {
+  background: rgba(9, 9, 11, 0.35) !important;
+}
+
+.site-blackout.v2 :is(.bg-\[\#0c0c10\], .bg-\[\#0b0b0e\], .bg-\[\#050506\]) {
+  background: var(--site-faixa) !important;
+}
+
+/* ---------- Cabeçalho em vidro ---------- */
+
+.site-blackout.v2 header.sticky {
+  background: rgba(9, 9, 11, 0.72) !important;
+  border-bottom-color: var(--site-borda) !important;
+  -webkit-backdrop-filter: saturate(140%) blur(14px);
+  backdrop-filter: saturate(140%) blur(14px);
+}
+
+/* ---------- Cartões de vidro ---------- */
+
+:root .site-blackout.v2 .vidro,
+:root .site-blackout.v2 article.vidro:has(> a.zoom) {
+  background: var(--site-vidro) !important;
+  border: 1px solid var(--site-borda) !important;
+  border-radius: var(--site-raio) !important;
+  box-shadow: var(--site-sombra) !important;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  transition:
+    border-color 200ms ease,
+    box-shadow 200ms ease,
+    transform 200ms ease !important;
+}
+
+@media (hover: hover) {
+  :root .site-blackout.v2 .vidro:hover,
+  :root .site-blackout.v2 article.vidro:has(> a.zoom):hover {
+    border-color: rgba(var(--ouro-rgb), 0.28) !important;
+    box-shadow: var(--site-sombra-ouro) !important;
+  }
+}
+
+@media (max-width: 767px) {
+  :root .site-blackout.v2 .vidro,
+  :root .site-blackout.v2 article.vidro:has(> a.zoom) {
+    background: var(--site-vidro-celular) !important;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Cartão dentro de cartão: um tom acima, sem vidro nem brilho. */
+:root .site-blackout.v2 .vidro .vidro {
+  background: rgba(39, 39, 42, 0.5) !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none !important;
+}
+
+/* Pílulas de preço e cartões de cilindrada, translúcidos. */
+.site-blackout.v2 :is(.pilula, .cartao-cc),
+.v2 :is(.pilula, .cartao-cc) {
+  background: rgba(9, 9, 11, 0.7);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+/* ---------- Campos ---------- */
+
+.site-blackout.v2 :is(input, select, textarea):focus {
+  border-color: var(--ouro) !important;
+  box-shadow: 0 0 0 3px rgba(var(--ouro-rgb), 0.16) !important;
+  outline: none;
+}
+
+@media print {
+  .site-blackout.v2::before {
+    display: none;
+  }
+}
