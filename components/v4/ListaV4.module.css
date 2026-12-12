@@ -37,7 +37,7 @@
 /* ---------- Botões do cabeçalho ---------- */
 
 .tela :is(a, button).botaoEscuro,
-.tela a.botaoOuro {
+.tela :is(a, button).botaoOuro {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -60,13 +60,13 @@
   color: #e0b129 !important;
 }
 
-.tela a.botaoOuro {
+.tela :is(a, button).botaoOuro {
   border: 1px solid #e0b129;
   background: #e0b129;
   color: #0b0b0c !important;
 }
 
-.tela a.botaoOuro:hover {
+.tela :is(a, button).botaoOuro:hover:not(:disabled) {
   background: #ecc03f;
 }
 
@@ -851,4 +851,183 @@
 .tela label.itemMarcavelAtivo {
   border-color: rgba(224, 177, 41, 0.6);
   background: rgba(224, 177, 41, 0.08);
+}
+
+/* ---------- Clientes, Gastos e Despesas ---------- */
+
+/* Cartão do topo que leva a um filtro. */
+.tela a.cartaoLink {
+  transition: border-color 0.15s ease;
+}
+
+.tela a.cartaoLink:hover {
+  border-color: rgba(224, 177, 41, 0.55);
+}
+
+/* Cartão do topo em alerta (despesa vencida). */
+.cartaoAlerta {
+  border-color: rgba(255, 107, 112, 0.45);
+  background: rgba(127, 29, 29, 0.14);
+}
+
+.cartaoAlerta .cartaoIcone {
+  background: rgba(255, 107, 112, 0.12);
+  color: #ff6b70;
+}
+
+/* Faixa de aviso dourada (filtro ligado). */
+.blocoAviso {
+  border-color: rgba(224, 177, 41, 0.35);
+  background: rgba(224, 177, 41, 0.06);
+}
+
+/* Lista com poucas colunas não precisa de 860px. */
+.tela .tabelaCurta {
+  min-width: 640px;
+}
+
+/* Cabeçalho que ordena ao clicar. */
+.tela .tabela thead th button.ordenar {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: inherit !important;
+  font-weight: 700 !important;
+}
+
+.tela .tabela thead th button.ordenar:hover {
+  color: #e0b129 !important;
+}
+
+.ordemSeta {
+  color: rgba(255, 255, 255, 0.25);
+}
+
+.ordemSetaAtiva {
+  color: #e0b129;
+}
+
+/* Selos de situação das despesas. */
+.selo {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border: 1px solid;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.seloPago {
+  border-color: rgba(34, 197, 94, 0.5);
+  background: rgba(22, 101, 52, 0.18);
+  color: #86efac !important;
+}
+
+.seloAberto {
+  border-color: rgba(224, 177, 41, 0.55);
+  background: rgba(224, 177, 41, 0.08);
+  color: #f1d27a !important;
+}
+
+.seloVencido {
+  border-color: rgba(255, 107, 112, 0.55);
+  background: rgba(127, 29, 29, 0.22);
+  color: #ff9a9e !important;
+}
+
+.seloCinza {
+  border-color: rgba(255, 255, 255, 0.16);
+  background: #121315;
+  color: #a1a1aa !important;
+}
+
+/* Botões de ícone verde (marcar paga) e vermelho (excluir). */
+.tela button.botaoPagar {
+  white-space: nowrap;
+  border-color: rgba(34, 197, 94, 0.5);
+  color: #4ade80 !important;
+}
+
+.tela button.botaoPagar:hover:not(:disabled) {
+  border-color: #22c55e;
+  background: rgba(22, 101, 52, 0.35);
+}
+
+.tela :is(a, button).botaoPerigo {
+  color: #ff8a8e !important;
+}
+
+.tela :is(a, button).botaoPerigo:hover:not(:disabled) {
+  border-color: rgba(255, 107, 112, 0.6);
+  background: rgba(127, 29, 29, 0.3);
+  color: #ffb3b6 !important;
+}
+
+/* Barra de categoria (quanto cada uma pesa no período). */
+.barra {
+  height: 8px;
+  flex: 1;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.barraCheia {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: #e0b129;
+}
+
+/* Formulário de edição dentro da lista. */
+.rotuloCampo {
+  display: block;
+  margin-bottom: 4px;
+  color: #a1a1aa !important;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tela button.botaoOuro:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+/*
+ * Campo branco com letra preta (edição de despesa, pedido da
+ * loja). A regra ":root [data-v4] input:not(...)" do tema pesa
+ * (0,6,1) e deixava o campo escuro com a letra preta por cima,
+ * quase invisível; aqui o peso é maior.
+ */
+:root:root:root:root:root .tela :is(input, select, textarea):global(.campo-claro) {
+  background: #ffffff !important;
+  color: #111214 !important;
+  border-color: #d7d9de !important;
+}
+
+:root:root:root:root:root .tela :is(input, select, textarea):global(.campo-claro):focus {
+  border-color: #c99712 !important;
+}
+
+/* Quatro cartões lado a lado: número um pouco menor. */
+.cartaoValorMenor {
+  font-size: clamp(1.3rem, 1.9vw, 1.75rem);
+  white-space: nowrap;
+}
+
+/* Texto que some no notebook (o botão fica só no ícone); no celular
+   o cartão tem espaço e o texto volta. */
+@media (min-width: 768px) and (max-width: 1439px) {
+  .soLargo {
+    display: none;
+  }
+
+  .tela .abrir:has(.soLargo) {
+    width: 40px;
+    justify-content: center;
+    padding: 0;
+  }
 }

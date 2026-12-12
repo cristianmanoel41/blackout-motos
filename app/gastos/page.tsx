@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import NovoGastoBotao from "./NovoGastoBotao";
+import visual from "@/components/v4/ListaV4.module.css";
 import ListaDeGastos, {
   type Mes,
   type MotoComGastos,
@@ -170,20 +171,18 @@ export default async function GastosMotosPage() {
   );
 
   return (
-    <div>
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+    <div className={`${visual.tela} mx-auto w-full max-w-[1720px] pb-6`}>
+      <header className="mb-5 flex flex-wrap items-end justify-between gap-4 pt-1">
         <div>
-          <h1 className="text-2xl font-bold text-dourado">
-            Gastos das Motos
-          </h1>
-
-          <p className="mt-1 text-sm text-texto-suave">
-            Uma linha por moto. Digite para achar.
+          <p className={visual.eyebrow}>Blackout Motos</p>
+          <h1 className={`${visual.titulo} mt-1`}>Gastos das motos</h1>
+          <p className={`${visual.subtitulo} mt-2`}>
+            Uma linha por moto, com o que já foi gasto nela. Digite para achar.
           </p>
         </div>
 
         <NovoGastoBotao motos={motosParaGasto || []} />
-      </div>
+      </header>
 
       <ListaDeGastos
         motos={Array.from(porMoto.values())}

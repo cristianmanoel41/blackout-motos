@@ -227,6 +227,14 @@ body {
     background: #fff !important;
     color: #000 !important;
   }
+
+  /* A moldura do sistema (menu, barra do topo e abas do celular)
+     nunca vai para o papel. */
+  [data-v4-abas],
+  [data-v4-topo],
+  [data-v4-menu] {
+    display: none !important;
+  }
 }
 
 /*

@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { LoaderCircle, Trash2 } from "lucide-react";
+import visual from "@/components/v4/ListaV4.module.css";
 
 export default function ExcluirGastoButton({
   gastoId,
@@ -68,20 +70,27 @@ export default function ExcluirGastoButton({
   }
 
   return (
-    <div className="inline-flex flex-col items-end">
+    <div className="relative inline-flex flex-col items-end">
       <button
         type="button"
         onClick={excluir}
         disabled={excluindo}
-        className="font-semibold text-red-400 transition hover:text-red-300 hover:underline disabled:cursor-not-allowed disabled:opacity-60"
+        className={`${visual.botaoIcone} ${visual.botaoPerigo}`}
+        title="Excluir gasto"
+        aria-label={`Excluir ${descricao}`}
       >
-        {excluindo
-          ? "Removendo..."
-          : "Excluir"}
+        {excluindo ? (
+          <LoaderCircle size={16} className="animate-spin" />
+        ) : (
+          <Trash2 size={16} />
+        )}
       </button>
 
       {erro && (
-        <span className="mt-1 max-w-[220px] text-right text-xs text-red-400">
+        <span
+          role="alert"
+          className={`${visual.txtNegativo} mt-1 max-w-[220px] text-right text-xs`}
+        >
           {erro}
         </span>
       )}

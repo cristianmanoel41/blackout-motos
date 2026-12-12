@@ -2,8 +2,10 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { BotaoWhatsapp } from "@/components/CardWhatsapp";
-import { Eye, Search } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Eye, Search, X } from "lucide-react";
+import { IconeWhatsapp, linkWhatsapp } from "@/components/CardWhatsapp";
+import visual from "@/components/v4/ListaV4.module.css";
 
 /*
  * Lista de clientes em tabela.
@@ -11,6 +13,10 @@ import { Eye, Search } from "lucide-react";
  * Antes era um card grande por cliente, três por linha: com a
  * carteira crescendo, achar alguém virava rolagem. Em linha
  * cabe muito mais gente na tela, e a busca resolve o resto.
+ *
+ * Desde 12/12/2026 no desenho de Vendas e Estoque (ListaV4): a
+ * linha inteira abre a ficha, e o WhatsApp virou um botão de
+ * ícone, como nas vendas.
  */
 
 type Cliente = {
@@ -25,7 +31,7 @@ type Cliente = {
 function semAcento(valor: string) {
   return valor
     .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[̀-ͯ]/g, "")
     .toLowerCase()
     .trim();
 }
@@ -34,11 +40,55 @@ function apenasNumeros(valor: string) {
   return valor.replace(/\D/g, "");
 }
 
+function mensagemPara(nome: string | null) {
+  const primeiroNome = String(nome || "").trim().split(/\s+/)[0] || "";
+
+  return primeiroNome
+    ? `Olá, ${primeiroNome}! Aqui é da Blackout Motos.`
+    : "Olá! Aqui é da Blackout Motos.";
+}
+
+function BotoesDoCliente({ cliente }: { cliente: Cliente }) {
+  const zap = linkWhatsapp(cliente.telefone, mensagemPara(cliente.nome));
+  const nome = cliente.nome || "cliente";
+
+  return (
+    <div className="flex items-center justify-end gap-2">
+      {zap ? (
+        <a
+          href={zap}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`${visual.botaoIcone} ${visual.botaoZap}`}
+          title={`WhatsApp de ${nome}`}
+          aria-label={`Abrir WhatsApp de ${nome}`}
+        >
+          <IconeWhatsapp size={19} />
+        </a>
+      ) : (
+        <span
+          className={`${visual.botaoIcone} opacity-35`}
+          title="Cliente sem telefone"
+          aria-hidden="true"
+        >
+          <IconeWhatsapp size={19} />
+        </span>
+      )}
+
+      <Link href={`/clientes/${cliente.id}`} className={visual.abrir}>
+        <Eye size={15} />
+        Ver ficha
+      </Link>
+    </div>
+  );
+}
+
 export default function ListaClientes({
   clientes,
 }: {
   clientes: Cliente[];
 }) {
+  const router = useRouter();
   const [busca, setBusca] = useState("");
 
   const filtrados = useMemo(() => {
@@ -80,187 +130,168 @@ export default function ListaClientes({
 
   return (
     <div className="w-full">
-      <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative w-full sm:max-w-sm">
-          <Search
-            size={17}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-texto-suave"
-          />
-
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <div className={`${visual.busca} w-full min-w-[240px] flex-[1_1_320px] sm:max-w-xl`}>
+          <Search size={17} className={visual.buscaIcone} aria-hidden="true" />
           <input
+            type="search"
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
-            placeholder="Buscar por nome, CPF, telefone ou e-mail"
-            className="w-full rounded-lg border border-grafite-claro bg-grafite py-2.5 pl-10 pr-4 text-sm text-texto outline-none transition focus:border-dourado"
+            placeholder="Buscar por nome, CPF, telefone, e-mail ou cidade..."
+            aria-label="Buscar cliente"
+            className="h-11 w-full pl-10 pr-4 text-sm"
           />
         </div>
 
-        <p className="text-sm text-texto-suave">
-          {filtrados.length}
-          {filtrados.length !== clientes.length
-            ? ` de ${clientes.length}`
-            : ""}{" "}
-          cliente{filtrados.length === 1 ? "" : "s"}
-        </p>
+        {busca && (
+          <button
+            type="button"
+            onClick={() => setBusca("")}
+            className={visual.botaoEscuro}
+          >
+            <X size={17} />
+            Limpar busca
+          </button>
+        )}
       </div>
 
-      {filtrados.length === 0 && (
-        <div className="rounded-xl border border-grafite-claro bg-grafite p-8 text-center text-sm text-texto-suave">
-          Nenhum cliente encontrado com esse termo.
-        </div>
-      )}
+      <section className={visual.lista} aria-label="Lista de clientes">
+        {filtrados.length === 0 ? (
+          <p className={visual.vazio}>
+            Nenhum cliente encontrado com esse termo.
+          </p>
+        ) : (
+          <>
+            {/* Tela larga: tabela. A linha inteira abre a ficha. */}
+            <div className={`${visual.rolagem} hidden md:block`}>
+              <table className={`${visual.tabela} ${visual.tabelaCurta}`}>
+                <thead>
+                  <tr>
+                    <th>Cliente</th>
+                    <th className={visual.encolher}>CPF</th>
+                    <th className={visual.encolher}>Telefone</th>
+                    <th className={visual.colLarga}>E-mail</th>
+                    <th className={`${visual.encolher} text-right`}>Ações</th>
+                  </tr>
+                </thead>
 
-      {filtrados.length > 0 && (
-        <>
-        {/*
-          * No celular, cada cliente e um cartao.
-          *
-          * A tabela abaixo pede 760px de largura minima; num
-          * aparelho de 390 ela vira uma caixa que se arrasta
-          * para o lado, e a pessoa perde a linha no meio do
-          * caminho. Em cartao, cada cliente cabe inteiro numa
-          * olhada.
-          */}
-        <ul className="space-y-2 sm:hidden">
-          {filtrados.map((cliente) => (
-            <li
-              key={cliente.id}
-              className="rounded-xl border border-grafite-claro bg-grafite p-4"
-            >
-              <Link
-                href={`/clientes/${cliente.id}`}
-                className="block font-semibold text-texto"
-              >
-                {cliente.nome || "Sem nome"}
-              </Link>
+                <tbody>
+                  {filtrados.map((cliente) => (
+                    <tr
+                      key={cliente.id}
+                      className={visual.linha}
+                      onClick={(evento) => {
+                        if (
+                          (evento.target as HTMLElement).closest("a, button")
+                        ) {
+                          return;
+                        }
 
-              {cliente.cidade && (
-                <p className="mt-0.5 text-xs text-texto-suave">
-                  {cliente.cidade}
-                </p>
-              )}
-
-              {/* So o que existe: linha vazia com travessao
-                  ocupa altura e nao informa nada. */}
-              <dl className="mt-3 space-y-1 text-sm">
-                {cliente.telefone && (
-                  <div className="flex gap-2">
-                    <dt className="shrink-0 text-texto-suave">Telefone</dt>
-                    <dd className="ml-auto text-texto">{cliente.telefone}</dd>
-                  </div>
-                )}
-
-                {cliente.cpf && (
-                  <div className="flex gap-2">
-                    <dt className="shrink-0 text-texto-suave">CPF</dt>
-                    <dd className="ml-auto text-texto">{cliente.cpf}</dd>
-                  </div>
-                )}
-
-                {cliente.email && (
-                  <div className="flex gap-2">
-                    <dt className="shrink-0 text-texto-suave">E-mail</dt>
-                    <dd className="ml-auto min-w-0 truncate text-texto">
-                      {cliente.email}
-                    </dd>
-                  </div>
-                )}
-              </dl>
-
-              <div className="mt-4 flex gap-2">
-                {cliente.telefone && (
-                  <BotaoWhatsapp
-                    telefone={cliente.telefone}
-                    nome={cliente.nome}
-                    rotulo="WhatsApp"
-                  />
-                )}
-
-                <Link
-                  href={`/clientes/${cliente.id}`}
-                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-grafite-claro px-3 py-2.5 text-xs font-semibold text-texto-suave transition"
-                >
-                  <Eye size={14} />
-                  Ver ficha
-                </Link>
-              </div>
-            </li>
-          ))}
-        </ul>
-
-        <div className="hidden overflow-x-auto rounded-xl border border-grafite-claro bg-grafite sm:block">
-          <table className="w-full min-w-[760px] text-sm">
-            <thead className="border-b border-grafite-claro text-left text-xs uppercase tracking-wide text-texto-suave">
-              <tr>
-                <th className="px-4 py-3">Cliente</th>
-                <th className="px-4 py-3">CPF</th>
-                <th className="px-4 py-3">Telefone</th>
-                <th className="px-4 py-3">E-mail</th>
-                <th className="px-4 py-3" />
-              </tr>
-            </thead>
-
-            <tbody>
-              {filtrados.map((cliente) => (
-                <tr
-                  key={cliente.id}
-                  className="border-b border-grafite-claro/60 last:border-0"
-                >
-                  <td className="px-4 py-2.5">
-                    <Link
-                      href={`/clientes/${cliente.id}`}
-                      className="font-medium text-texto transition hover:text-dourado"
+                        router.push(`/clientes/${cliente.id}`);
+                      }}
                     >
-                      {cliente.nome || "Sem nome"}
-                    </Link>
+                      <td className={visual.clienteCelula}>
+                        <Link
+                          href={`/clientes/${cliente.id}`}
+                          className={visual.txtItem}
+                        >
+                          {cliente.nome || "Sem nome"}
+                        </Link>
 
-                    {cliente.cidade && (
-                      <p className="text-xs text-texto-suave">
-                        {cliente.cidade}
-                      </p>
-                    )}
-                  </td>
+                        {(cliente.cidade || cliente.email) && (
+                          <span className={`${visual.txtSuave} mt-0.5 block`}>
+                            {cliente.cidade}
+                            {cliente.email && (
+                              <span className={visual.soEstreito}>
+                                {cliente.cidade ? " · " : ""}
+                                {cliente.email}
+                              </span>
+                            )}
+                          </span>
+                        )}
+                      </td>
 
-                  <td className="whitespace-nowrap px-4 py-2.5 text-texto-suave">
-                    {cliente.cpf || "—"}
-                  </td>
+                      <td className={visual.encolher}>
+                        <span className={visual.txtData}>
+                          {cliente.cpf || "—"}
+                        </span>
+                      </td>
 
-                  <td className="whitespace-nowrap px-4 py-2.5 text-texto-suave">
-                    {cliente.telefone || "—"}
-                  </td>
+                      <td className={visual.encolher}>
+                        <span className={visual.txtData}>
+                          {cliente.telefone || "—"}
+                        </span>
+                      </td>
 
-                  <td className="max-w-[220px] px-4 py-2.5 text-texto-suave">
-                    <span className="block truncate">
-                      {cliente.email || "—"}
-                    </span>
-                  </td>
+                      <td className={visual.colLarga}>
+                        <span
+                          className={`${visual.txtCliente} block max-w-[280px] truncate`}
+                        >
+                          {cliente.email || "—"}
+                        </span>
+                      </td>
 
-                  <td className="px-4 py-2.5">
-                    <div className="flex items-center justify-end gap-2">
-                      {cliente.telefone && (
-                        <BotaoWhatsapp
-                          telefone={cliente.telefone}
-                          nome={cliente.nome}
-                          rotulo="WhatsApp"
-                        />
-                      )}
+                      <td className={visual.encolher}>
+                        <BotoesDoCliente cliente={cliente} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
 
-                      <Link
-                        href={`/clientes/${cliente.id}`}
-                        className="inline-flex items-center gap-1 rounded-lg border border-grafite-claro px-3 py-2 text-xs font-semibold text-texto-suave transition hover:border-dourado hover:text-dourado"
-                      >
-                        <Eye size={14} />
-                        Ver ficha
-                      </Link>
-                    </div>
-                  </td>
-                </tr>
+            {/* Celular: cada cliente um cartão. */}
+            <div className="md:hidden">
+              {filtrados.map((cliente) => (
+                <article key={cliente.id} className={visual.cartaoVenda}>
+                  <Link
+                    href={`/clientes/${cliente.id}`}
+                    className={`${visual.txtItem} block`}
+                  >
+                    {cliente.nome || "Sem nome"}
+                  </Link>
+
+                  {cliente.cidade && (
+                    <p className={`${visual.txtSuave} mt-0.5`}>
+                      {cliente.cidade}
+                    </p>
+                  )}
+
+                  {/* Só o que existe: linha vazia com travessão
+                      ocupa altura e não informa nada. */}
+                  {(cliente.telefone || cliente.cpf || cliente.email) && (
+                    <dl className="mt-3 grid gap-1">
+                      {[
+                        ["Telefone", cliente.telefone],
+                        ["CPF", cliente.cpf],
+                        ["E-mail", cliente.email],
+                      ]
+                        .filter(([, valor]) => valor)
+                        .map(([rotulo, valor]) => (
+                          <div key={rotulo} className={visual.fichaLinha}>
+                            <dt>{rotulo}</dt>
+                            <dd className="truncate">{valor}</dd>
+                          </div>
+                        ))}
+                    </dl>
+                  )}
+
+                  <div className="mt-3">
+                    <BotoesDoCliente cliente={cliente} />
+                  </div>
+                </article>
               ))}
-            </tbody>
-          </table>
-        </div>
-        </>
-      )}
+            </div>
+          </>
+        )}
+
+        <footer className={visual.rodape}>
+          {filtrados.length}{" "}
+          {filtrados.length === 1 ? "cliente" : "clientes"}
+          {filtrados.length !== clientes.length &&
+            ` (de ${clientes.length} sem a busca)`}
+        </footer>
+      </section>
     </div>
   );
 }

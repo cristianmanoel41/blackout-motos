@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Plus } from "lucide-react";
+import { ChevronDown, Plus } from "lucide-react";
+import visual from "@/components/v4/ListaV4.module.css";
 
 /*
  * A moto chega, vai para o mecânico e depois para o lavador -
@@ -55,9 +56,9 @@ export default function NovoGastoBotao({
       <button
         type="button"
         onClick={() => setAberto(true)}
-        className="inline-flex items-center gap-2 rounded-lg bg-dourado px-4 py-2.5 text-sm font-bold text-preto transition hover:opacity-90"
+        className={visual.botaoOuro}
       >
-        <Plus size={16} />
+        <Plus size={17} />
         Lançar gasto
       </button>
     );
@@ -65,12 +66,14 @@ export default function NovoGastoBotao({
 
   return (
     <div className="flex flex-wrap items-center gap-2">
+      <label className={`${visual.seletor} min-w-[240px]`}>
+      <span className="sr-only">Moto do gasto</span>
       <select
         value={motoId}
         onChange={(evento) =>
           setMotoId(evento.target.value)
         }
-        className="rounded-lg border border-grafite-claro bg-preto px-3 py-2.5 text-sm text-white outline-none focus:border-dourado"
+        className={visual.campo}
       >
         <option value="">Escolha a moto</option>
 
@@ -80,6 +83,8 @@ export default function NovoGastoBotao({
           </option>
         ))}
       </select>
+      <ChevronDown size={16} className={visual.seletorSeta} aria-hidden="true" />
+      </label>
 
       <button
         type="button"
@@ -87,7 +92,7 @@ export default function NovoGastoBotao({
         onClick={() =>
           router.push(`/motos/${motoId}/gasto`)
         }
-        className="rounded-lg bg-dourado px-4 py-2.5 text-sm font-bold text-preto transition hover:opacity-90 disabled:opacity-40"
+        className={visual.botaoOuro}
       >
         Continuar
       </button>
@@ -98,7 +103,7 @@ export default function NovoGastoBotao({
           setAberto(false);
           setMotoId("");
         }}
-        className="rounded-lg border border-grafite-claro px-4 py-2.5 text-sm text-texto-suave transition hover:border-dourado hover:text-dourado"
+        className={visual.botaoEscuro}
       >
         Cancelar
       </button>

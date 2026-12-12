@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { Cake, Plus, X } from "lucide-react";
+import { Cake, Phone, Plus, Users, X } from "lucide-react";
 import ListaClientes from "@/components/ListaClientes";
+import visual from "@/components/v4/ListaV4.module.css";
 
 /*
  * A lista de clientes, com um filtro para quem está sem a data
@@ -14,6 +15,10 @@ import ListaClientes from "@/components/ListaClientes";
  *
  * O filtro vive no endereço (?semData=1) para o aviso do painel
  * poder apontar direto para cá.
+ *
+ * Desde 12/12/2026 no mesmo desenho de Vendas e Estoque
+ * (ListaV4). A consulta traz todos e o filtro é feito aqui, para
+ * os números do topo serem da carteira inteira.
  */
 
 export default async function ClientesPage({
@@ -26,38 +31,117 @@ export default async function ClientesPage({
 
   const supabase = await createClient();
 
-  let consulta = supabase
+  const { data: clientes } = await supabase
     .from("customers")
-    .select("id, nome, cpf, telefone, email, cidade")
+    .select("id, nome, cpf, telefone, email, cidade, data_nascimento")
     .order("nome");
 
-  if (soSemData) consulta = consulta.is("data_nascimento", null);
+  const todos = clientes || [];
 
-  const { data: clientes } = await consulta;
+  const semDataDeNascimento = todos.filter(
+    (cliente) => !cliente.data_nascimento
+  );
 
-  const lista = clientes || [];
+  const comTelefone = todos.filter((cliente) =>
+    String(cliente.telefone || "").replace(/\D/g, "").length >= 10
+  ).length;
+
+  const lista = (soSemData ? semDataDeNascimento : todos).map(
+    (cliente) => ({
+      id: String(cliente.id),
+      nome: cliente.nome,
+      cpf: cliente.cpf,
+      telefone: cliente.telefone,
+      email: cliente.email,
+      cidade: cliente.cidade,
+    })
+  );
+
+  const cartoes = [
+    {
+      rotulo: "Clientes cadastrados",
+      valor: todos.length,
+      extra: "Toda a carteira da loja",
+      icone: <Users size={22} />,
+      link: soSemData ? "/clientes" : null,
+    },
+    {
+      rotulo: "Com telefone",
+      valor: comTelefone,
+      extra: "Dá para chamar no WhatsApp",
+      icone: <Phone size={22} />,
+      link: null,
+    },
+    {
+      rotulo: "Sem data de nascimento",
+      valor: semDataDeNascimento.length,
+      extra:
+        semDataDeNascimento.length > 0
+          ? soSemData
+            ? "Mostrando só esses abaixo"
+            : "Clique para ver quem falta"
+          : "Todos preenchidos",
+      icone: <Cake size={22} />,
+      link:
+        semDataDeNascimento.length > 0 && !soSemData
+          ? "/clientes?semData=1"
+          : null,
+    },
+  ];
 
   return (
-    <div className="w-full">
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className={`${visual.tela} mx-auto w-full max-w-[1720px] pb-6`}>
+      <header className="mb-5 flex flex-wrap items-end justify-between gap-4 pt-1">
         <div>
-          <h1 className="text-2xl font-bold text-dourado">Clientes</h1>
-
-          <p className="mt-1 text-sm text-texto-suave">
+          <p className={visual.eyebrow}>Blackout Motos</p>
+          <h1 className={`${visual.titulo} mt-1`}>Clientes</h1>
+          <p className={`${visual.subtitulo} mt-2`}>
             {soSemData
               ? "Mostrando só quem está sem data de nascimento."
               : "Consulte, visualize e altere os dados dos clientes."}
           </p>
         </div>
 
-        <Link
-          href="/clientes/novo"
-          className="flex items-center justify-center gap-2 rounded-lg bg-dourado px-4 py-2 font-semibold text-preto transition hover:bg-dourado-claro"
-        >
-          <Plus size={18} />
-          Novo Cliente
+        <Link href="/clientes/novo" className={visual.botaoOuro}>
+          <Plus size={17} />
+          Novo cliente
         </Link>
-      </div>
+      </header>
+
+      <section
+        aria-label="Números dos clientes"
+        className="mb-4 grid gap-3 sm:grid-cols-3 lg:gap-4"
+      >
+        {cartoes.map((cartao) => {
+          const conteudo = (
+            <>
+              <span className={visual.cartaoIcone} aria-hidden="true">
+                {cartao.icone}
+              </span>
+
+              <div className="min-w-0">
+                <p className={visual.cartaoRotulo}>{cartao.rotulo}</p>
+                <p className={visual.cartaoValor}>{cartao.valor}</p>
+                <p className={visual.cartaoExtra}>{cartao.extra}</p>
+              </div>
+            </>
+          );
+
+          return cartao.link ? (
+            <Link
+              key={cartao.rotulo}
+              href={cartao.link}
+              className={`${visual.cartao} ${visual.cartaoLink}`}
+            >
+              {conteudo}
+            </Link>
+          ) : (
+            <div key={cartao.rotulo} className={visual.cartao}>
+              {conteudo}
+            </div>
+          );
+        })}
+      </section>
 
       {/*
         * A faixa do filtro.
@@ -67,29 +151,28 @@ export default async function ClientesPage({
         * quem abrisse acharia que a loja tem 48 clientes.
         */}
       {soSemData && (
-        <div className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-[#e0b129]/35 bg-[#e0b129]/[0.07] px-4 py-3">
+        <div
+          className={`${visual.bloco} ${visual.blocoAviso} mb-4 flex flex-wrap items-center gap-3`}
+        >
           <Cake size={17} className="shrink-0 text-dourado" />
 
-          <p className="min-w-0 flex-1 text-sm font-semibold text-texto-suave">
-            <span className="font-black text-dourado">{lista.length}</span>{" "}
+          <p className={`${visual.txtCliente} min-w-0 flex-1 text-sm`}>
+            <span className={visual.txtOuro}>{lista.length}</span>{" "}
             {lista.length === 1
               ? "cliente está sem data de nascimento e nunca vai aparecer no aviso de aniversário."
               : "clientes estão sem data de nascimento e nunca vão aparecer no aviso de aniversário."}{" "}
             Abra a ficha de cada um para preencher.
           </p>
 
-          <Link
-            href="/clientes"
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-grafite-claro px-3 py-1.5 text-xs font-bold text-texto-suave transition hover:border-dourado hover:text-dourado"
-          >
-            <X size={13} />
+          <Link href="/clientes" className={visual.botaoEscuro}>
+            <X size={15} />
             Ver todos
           </Link>
         </div>
       )}
 
       {lista.length === 0 ? (
-        <div className="rounded-xl border border-grafite-claro bg-grafite p-8 text-center text-texto-suave">
+        <div className={`${visual.lista} ${visual.vazio}`}>
           {soSemData
             ? "Todo cliente já tem data de nascimento cadastrada."
             : "Nenhum cliente cadastrado ainda."}

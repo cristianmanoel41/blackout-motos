@@ -193,6 +193,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     /* A folha do relatorio e documento branco: dentro da
        moldura escura o texto dela sairia claro no papel. */
     pathname.startsWith('/relatorios/imprimir') ||
+    /* O relatorio de despesas para o contador, idem: dentro do
+       painel a barra de abas do celular saia no fim do papel. */
+    pathname.startsWith('/despesas/imprimir') ||
     pathname.startsWith('/documentos/') ||
     pathname.startsWith('/recibos/')
   if (foraDoPainel) return <>{children}</>

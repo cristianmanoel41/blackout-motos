@@ -1,10 +1,21 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import Link from "next/link";
-import { Search, X } from "lucide-react";
+import {
+  Bike,
+  CalendarDays,
+  ChevronDown,
+  Eye,
+  ListChecks,
+  Pencil,
+  Search,
+  Wallet,
+  X,
+} from "lucide-react";
 import { formatarMoeda } from "@/lib/formatadores/moeda";
 import { formatarData } from "@/lib/formatadores/data";
+import visual from "@/components/v4/ListaV4.module.css";
 import ExcluirGastoButton from "./ExcluirGastoButton";
 
 /*
@@ -24,6 +35,8 @@ import ExcluirGastoButton from "./ExcluirGastoButton";
  * peneirar aqui é mais rápido do que ir ao banco a cada letra,
  * e some o botão "Buscar" - que é um passo a mais para quem só
  * queria olhar uma moto.
+ *
+ * Desde 12/12/2026 no desenho de Vendas e Estoque (ListaV4).
  */
 
 export type GastoDaMoto = {
@@ -55,12 +68,115 @@ export type Mes = {
   titulo: string;
 };
 
+type MotoNaLista = MotoComGastos & { total: number; ultima: string };
+
 function semAcento(valor: string) {
   return valor
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]/g, "");
+}
+
+function textoDosGastos(moto: MotoNaLista) {
+  return `${moto.gastos.length} ${
+    moto.gastos.length === 1 ? "gasto" : "gastos"
+  }`;
+}
+
+/* Os lançamentos de uma moto, abertos embaixo da linha. */
+function GastosDaMoto({
+  moto,
+  mes,
+  tituloMes,
+}: {
+  moto: MotoNaLista;
+  mes: string;
+  tituloMes: string;
+}) {
+  return (
+    <div className={visual.ficha}>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <p className={`${visual.fichaTitulo} mb-0`}>
+          Gastos desta moto
+          {mes !== "todos" && ` em ${tituloMes}`}
+        </p>
+
+        {moto.id && (
+          <Link href={`/motos/${moto.id}`} className={visual.abrir}>
+            <Eye size={15} />
+            Ver moto
+          </Link>
+        )}
+      </div>
+
+      <ul>
+        {moto.gastos.map((gasto) => (
+          <li
+            key={gasto.id}
+            className={`${visual.mesLinha} flex-wrap sm:flex-nowrap`}
+          >
+            <span className={`${visual.txtData} w-24 shrink-0`}>
+              {gasto.data ? formatarData(gasto.data) : "—"}
+            </span>
+
+            <span className="min-w-0 flex-1">
+              <span className={`${visual.txtCliente} block font-semibold`}>
+                {gasto.categoria || "Gasto"}
+              </span>
+
+              {(gasto.descricao || gasto.formaPagamento) && (
+                <span className={`${visual.txtSuave} block`}>
+                  {[gasto.descricao, gasto.formaPagamento]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              )}
+            </span>
+
+            <span className={`${visual.txtOuro} shrink-0`}>
+              {formatarMoeda(gasto.valor)}
+            </span>
+
+            <span className="flex shrink-0 items-center gap-2">
+              <Link
+                href={`/gastos/${gasto.id}`}
+                className={visual.botaoIcone}
+                title="Editar gasto"
+                aria-label={`Editar ${gasto.categoria || "gasto"} de ${formatarMoeda(gasto.valor)}`}
+              >
+                <Pencil size={16} />
+              </Link>
+
+              <ExcluirGastoButton
+                gastoId={String(gasto.id)}
+                descricao={
+                  gasto.descricao || gasto.categoria || "este lançamento"
+                }
+              />
+            </span>
+          </li>
+        ))}
+      </ul>
+
+      <div className="mt-2 flex items-center justify-end gap-3 border-t border-white/10 pt-3">
+        <span className={visual.txtSuave}>
+          Custo total desta moto{mes !== "todos" && " no mês"}
+        </span>
+        <span className={`${visual.txtOuro} text-lg`}>
+          {formatarMoeda(moto.total)}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function SeloVendida() {
+  return (
+    <span className={`${visual.selo} ${visual.seloCinza} ml-2 align-middle`}>
+      vendida
+    </span>
+  );
 }
 
 export default function ListaDeGastos({
@@ -72,6 +188,7 @@ export default function ListaDeGastos({
 }) {
   const [procura, setProcura] = useState("");
   const [mes, setMes] = useState("todos");
+  const [aberta, setAberta] = useState<string | null>(null);
 
   const termo = semAcento(procura);
 
@@ -82,44 +199,32 @@ export default function ListaDeGastos({
    * inteira: moto sem gasto naquele mês simplesmente sai da
    * lista, e o total que aparece é o do mês escolhido.
    */
-  const lista = useMemo(() => {
+  const lista = useMemo<MotoNaLista[]>(() => {
     return motos
       .map((moto) => {
         const gastos =
           mes === "todos"
             ? moto.gastos
-            : moto.gastos.filter(
-                (gasto) => gasto.mes === mes
-              );
+            : moto.gastos.filter((gasto) => gasto.mes === mes);
 
-        const total = gastos.reduce(
-          (soma, gasto) => soma + gasto.valor,
-          0
-        );
+        const total = gastos.reduce((soma, gasto) => soma + gasto.valor, 0);
 
         const ultima = gastos.reduce(
           (maior, gasto) =>
-            gasto.data && gasto.data > maior
-              ? gasto.data
-              : maior,
+            gasto.data && gasto.data > maior ? gasto.data : maior,
           ""
         );
 
         return { ...moto, gastos, total, ultima };
       })
       .filter((moto) => moto.gastos.length > 0)
-      .filter(
-        (moto) => !termo || moto.busca.includes(termo)
-      )
+      .filter((moto) => !termo || moto.busca.includes(termo))
       /* A que mais custou primeiro: ordenar por data deixava a
          moto de 3 mil perdida no meio de lavagens de 35. */
       .sort((a, b) => b.total - a.total);
   }, [motos, mes, termo]);
 
-  const total = lista.reduce(
-    (soma, moto) => soma + moto.total,
-    0
-  );
+  const total = lista.reduce((soma, moto) => soma + moto.total, 0);
 
   const lancamentos = lista.reduce(
     (soma, moto) => soma + moto.gastos.length,
@@ -132,319 +237,320 @@ export default function ListaDeGastos({
       : meses.find((item) => item.chave === mes)?.titulo ||
         "Mês selecionado";
 
+  const temFiltro = Boolean(procura) || mes !== "todos";
+
+  function alternar(chave: string) {
+    setAberta((atual) => (atual === chave ? null : chave));
+  }
+
+  const cartoes = [
+    {
+      rotulo: procura ? "Total do que aparece" : "Gasto no período",
+      valor: formatarMoeda(total),
+      extra: tituloMes,
+      icone: <Wallet size={22} />,
+      ouro: true,
+    },
+    {
+      rotulo: "Motos",
+      valor: String(lista.length),
+      extra: lista.length === 1 ? "com gasto lançado" : "com gastos lançados",
+      icone: <Bike size={22} />,
+      ouro: false,
+    },
+    {
+      rotulo: "Lançamentos",
+      valor: String(lancamentos),
+      extra: "mecânico, lavagem, peças...",
+      icone: <ListChecks size={22} />,
+      ouro: false,
+    },
+  ];
+
   return (
     <div>
-      <div className="mb-6 grid gap-4 xl:grid-cols-[minmax(520px,1fr)_minmax(360px,0.8fr)]">
-        <div className="rounded-xl border border-grafite-claro bg-grafite p-5">
-          <div className="grid gap-4 md:grid-cols-[1fr_220px] md:items-end">
-            <div>
-              <label
-                htmlFor="procura"
-                className="mb-2 block text-sm font-semibold text-white"
-              >
-                Achar a moto
-              </label>
+      <section
+        aria-label="Totais dos gastos"
+        className="mb-4 grid gap-3 sm:grid-cols-3 lg:gap-4"
+      >
+        {cartoes.map((cartao) => (
+          <div key={cartao.rotulo} className={visual.cartao}>
+            <span className={visual.cartaoIcone} aria-hidden="true">
+              {cartao.icone}
+            </span>
 
-              <div className="relative">
-                <Search
-                  size={16}
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-texto-suave"
-                />
-
-                <input
-                  id="procura"
-                  type="text"
-                  value={procura}
-                  onChange={(evento) =>
-                    setProcura(evento.target.value)
-                  }
-                  autoComplete="off"
-                  placeholder="Modelo, placa, ano, cor ou código"
-                  className="w-full rounded-lg border border-grafite-claro bg-preto py-2.5 pl-9 pr-9 text-sm text-white outline-none placeholder:text-texto-suave focus:border-dourado"
-                />
-
-                {procura && (
-                  <button
-                    type="button"
-                    onClick={() => setProcura("")}
-                    aria-label="Limpar"
-                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-texto-suave hover:text-white"
-                  >
-                    <X size={15} />
-                  </button>
-                )}
-              </div>
-            </div>
-
-            <div>
-              <label
-                htmlFor="mes"
-                className="mb-2 block text-sm font-semibold text-white"
-              >
-                Mês
-              </label>
-
-              <select
-                id="mes"
-                value={mes}
-                onChange={(evento) =>
-                  setMes(evento.target.value)
-                }
-                className="w-full rounded-lg border border-grafite-claro bg-preto px-3 py-2.5 text-sm text-white outline-none focus:border-dourado"
-              >
-                <option value="todos">
-                  Todos os meses
-                </option>
-
-                {meses.map((item) => (
-                  <option key={item.chave} value={item.chave}>
-                    {item.titulo}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <p className="mt-3 text-xs text-texto-suave">
-            {lista.length === 0
-              ? "Nenhuma moto encontrada."
-              : `${lista.length} ${
-                  lista.length === 1
-                    ? "moto encontrada"
-                    : "motos encontradas"
+            <div className="min-w-0">
+              <p className={visual.cartaoRotulo}>{cartao.rotulo}</p>
+              <p
+                className={`${visual.cartaoValor} ${
+                  cartao.ouro ? visual.txtOuro : ""
                 }`}
-            {procura && ". A busca vale para o mês escolhido."}
-          </p>
-        </div>
-
-        <div className="rounded-xl border border-dourado/30 bg-grafite p-5">
-          <div className="flex flex-wrap items-end justify-between gap-5">
-            <div>
-              <p className="text-sm font-semibold text-white">
-                {procura ? "Total do que aparece" : "Gasto no período"}
+              >
+                {cartao.valor}
               </p>
-
-              <p className="mt-1 text-xs text-texto-suave">
-                {tituloMes}
-              </p>
-
-              <p className="mt-2 text-3xl font-bold text-dourado">
-                {formatarMoeda(total)}
-              </p>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 text-right">
-              <div className="rounded-lg border border-grafite-claro bg-preto/40 px-4 py-3">
-                <p className="text-xs text-texto-suave">
-                  Motos
-                </p>
-                <p className="mt-1 text-lg font-bold text-white">
-                  {lista.length}
-                </p>
-              </div>
-
-              <div className="rounded-lg border border-grafite-claro bg-preto/40 px-4 py-3">
-                <p className="text-xs text-texto-suave">
-                  Lançamentos
-                </p>
-                <p className="mt-1 text-lg font-bold text-white">
-                  {lancamentos}
-                </p>
-              </div>
+              <p className={visual.cartaoExtra}>{cartao.extra}</p>
             </div>
           </div>
+        ))}
+      </section>
+
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <div className={`${visual.busca} w-full min-w-[240px] flex-[2_1_320px]`}>
+          <Search size={17} className={visual.buscaIcone} aria-hidden="true" />
+          <input
+            type="search"
+            value={procura}
+            onChange={(evento) => setProcura(evento.target.value)}
+            autoComplete="off"
+            placeholder="Achar a moto: modelo, placa, ano, cor ou código..."
+            aria-label="Achar a moto"
+            className="h-11 w-full pl-10 pr-4 text-sm"
+          />
         </div>
+
+        <label className={`${visual.seletor} w-full sm:w-auto`}>
+          <CalendarDays size={17} aria-hidden="true" />
+          <span className="sr-only">Mês</span>
+          <select
+            value={mes}
+            onChange={(evento) => setMes(evento.target.value)}
+            className={visual.campo}
+          >
+            <option value="todos">Todos os meses</option>
+            {meses.map((item) => (
+              <option key={item.chave} value={item.chave}>
+                {item.titulo}
+              </option>
+            ))}
+          </select>
+          <ChevronDown size={16} className={visual.seletorSeta} aria-hidden="true" />
+        </label>
+
+        <button
+          type="button"
+          onClick={() => {
+            setProcura("");
+            setMes("todos");
+          }}
+          disabled={!temFiltro}
+          className={visual.botaoEscuro}
+        >
+          <X size={17} />
+          Limpar filtros
+        </button>
       </div>
 
-      {lista.length === 0 ? (
-        <div className="rounded-xl border border-grafite-claro bg-grafite p-8 text-center">
-          <p className="font-semibold text-white">
-            {procura
-              ? "Nenhuma moto com esse nome."
-              : "Nenhum gasto neste mês."}
-          </p>
-
-          <p className="mt-1 text-sm text-texto-suave">
-            {procura
-              ? "Procure por modelo, placa, ano, cor ou código da moto."
-              : "Escolha outro mês ou lance o primeiro gasto."}
-          </p>
-        </div>
-      ) : (
-        <div className="overflow-hidden rounded-xl border border-grafite-claro bg-grafite">
-          <div className="hidden grid-cols-[minmax(0,1.6fr)_150px_170px_44px] items-center gap-4 border-b border-grafite-claro bg-preto/70 px-5 py-3 text-xs font-semibold uppercase tracking-wide text-texto-suave md:grid">
-            <span>Moto</span>
-            <span>Lançamentos</span>
-            <span className="text-right">Custo total</span>
-            <span />
+      <section className={visual.lista} aria-label="Gastos por moto">
+        {lista.length === 0 ? (
+          <div className={visual.vazio}>
+            <p className={visual.txtItem}>
+              {procura ? "Nenhuma moto com esse nome." : "Nenhum gasto neste mês."}
+            </p>
+            <p className="mt-1">
+              {procura
+                ? "Procure por modelo, placa, ano, cor ou código da moto."
+                : "Escolha outro mês ou lance o primeiro gasto."}
+            </p>
           </div>
+        ) : (
+          <>
+            <div className={`${visual.rolagem} hidden md:block`}>
+              <table className={`${visual.tabela} ${visual.tabelaCurta}`}>
+                <thead>
+                  <tr>
+                    <th>Moto</th>
+                    <th className={visual.encolher}>Lançamentos</th>
+                    <th className={`${visual.encolher} text-right`}>Custo total</th>
+                    <th className={`${visual.encolher} text-right`}>Ações</th>
+                  </tr>
+                </thead>
 
-          {lista.map((moto) => (
-            <details
-              key={moto.chave}
-              className="group border-b border-grafite-claro last:border-b-0"
-            >
-              <summary className="grid cursor-pointer list-none gap-3 bg-grafite px-5 py-4 transition hover:bg-preto/50 [&::-webkit-details-marker]:hidden md:grid-cols-[minmax(0,1.6fr)_150px_170px_44px] md:items-center md:gap-4">
-                <div className="min-w-0">
-                  <div className="truncate text-base font-bold text-white">
-                    {moto.nome}
+                <tbody>
+                  {lista.map((moto) => {
+                    const estaAberta = aberta === moto.chave;
 
-                    {moto.vendida && (
-                      <span className="ml-2 rounded bg-preto px-2 py-0.5 align-middle text-[10px] font-bold uppercase tracking-wide text-texto-suave">
-                        vendida
-                      </span>
-                    )}
-                  </div>
-
-                  {/*
-                    * Placa, código, ano e cor na mesma linha do
-                    * nome: é o que separa uma CG 160 da outra
-                    * CG 160, e antes ficava numa coluna à parte
-                    * que o olho não ligava ao nome.
-                    */}
-                  <div className="truncate text-xs text-texto-suave">
-                    {moto.detalhe}
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between gap-3 md:block">
-                  <span className="text-xs text-texto-suave md:hidden">
-                    Lançamentos
-                  </span>
-
-                  <span className="text-sm text-texto-suave">
-                    {moto.gastos.length}{" "}
-                    {moto.gastos.length === 1
-                      ? "gasto"
-                      : "gastos"}
-                    {moto.ultima && (
-                      <span className="block text-xs">
-                        último em {formatarData(moto.ultima)}
-                      </span>
-                    )}
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between gap-3 md:block md:text-right">
-                  <span className="text-xs text-texto-suave md:hidden">
-                    Custo total
-                  </span>
-
-                  <span className="text-lg font-bold text-dourado">
-                    {formatarMoeda(moto.total)}
-                  </span>
-                </div>
-
-                <span className="hidden text-center text-lg font-bold text-dourado transition-transform group-open:rotate-180 md:block">
-                  ▼
-                </span>
-              </summary>
-
-              <div className="border-t border-grafite-claro">
-                <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
-                  <p className="text-xs text-texto-suave">
-                    Gastos desta moto
-                    {mes !== "todos" && ` em ${tituloMes}`}
-                  </p>
-
-                  {moto.id && (
-                    <Link
-                      href={`/motos/${moto.id}`}
-                      className="rounded-lg border border-dourado/40 px-3 py-2 text-xs font-semibold text-dourado hover:bg-dourado/10"
-                    >
-                      Ver Moto
-                    </Link>
-                  )}
-                </div>
-
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead className="border-y border-grafite-claro bg-preto/30">
-                      <tr className="text-left text-xs uppercase tracking-wide text-texto-suave">
-                        <th className="px-4 py-3">Data</th>
-                        <th className="px-4 py-3">Gasto</th>
-                        <th className="px-4 py-3 text-right">
-                          Valor
-                        </th>
-                        <th className="px-4 py-3 text-right">
-                          Ação
-                        </th>
-                      </tr>
-                    </thead>
-
-                    <tbody>
-                      {moto.gastos.map((gasto) => (
+                    return (
+                      <Fragment key={moto.chave}>
                         <tr
-                          key={gasto.id}
-                          className="border-b border-grafite-claro last:border-b-0"
+                          className={`${visual.linha} ${
+                            estaAberta ? visual.linhaAberta : ""
+                          }`}
+                          onClick={(evento) => {
+                            if (
+                              (evento.target as HTMLElement).closest("a, button")
+                            ) {
+                              return;
+                            }
+                            alternar(moto.chave);
+                          }}
                         >
-                          <td className="whitespace-nowrap px-4 py-3">
-                            {gasto.data
-                              ? formatarData(gasto.data)
-                              : "—"}
+                          <td className={visual.itemCelula}>
+                            <button
+                              type="button"
+                              onClick={() => alternar(moto.chave)}
+                              aria-expanded={estaAberta}
+                              className="flex items-start gap-2 text-left"
+                            >
+                              <span className="min-w-0">
+                                <span className={visual.txtItem}>{moto.nome}</span>
+                                {moto.vendida && <SeloVendida />}
+                                {/*
+                                  * Placa, código, ano e cor na mesma linha do
+                                  * nome: é o que separa uma CG 160 da outra
+                                  * CG 160.
+                                  */}
+                                <span className={`${visual.txtSuave} mt-0.5 block`}>
+                                  {moto.detalhe}
+                                </span>
+                              </span>
+                              <ChevronDown
+                                size={16}
+                                aria-hidden="true"
+                                className={`${visual.seta} mt-0.5 ${
+                                  estaAberta ? visual.setaAberta : ""
+                                }`}
+                              />
+                            </button>
                           </td>
 
-                          <td className="px-4 py-3">
-                            <span className="font-medium text-white">
-                              {gasto.categoria || "Gasto"}
+                          <td className={visual.encolher}>
+                            <span className={`${visual.txtCliente} block`}>
+                              {textoDosGastos(moto)}
                             </span>
-
-                            {gasto.descricao && (
-                              <span className="block text-xs text-texto-suave">
-                                {gasto.descricao}
-                                {gasto.formaPagamento
-                                  ? ` · ${gasto.formaPagamento}`
-                                  : ""}
+                            {moto.ultima && (
+                              <span className={visual.txtSuave}>
+                                último em {formatarData(moto.ultima)}
                               </span>
                             )}
                           </td>
 
-                          <td className="whitespace-nowrap px-4 py-3 text-right font-semibold text-dourado">
-                            {formatarMoeda(gasto.valor)}
+                          <td className={`${visual.encolher} text-right`}>
+                            <span className={`${visual.txtOuro} text-base`}>
+                              {formatarMoeda(moto.total)}
+                            </span>
                           </td>
 
-                          <td className="px-4 py-3 text-right">
-                            <div className="flex items-center justify-end gap-3">
-                              <Link
-                                href={`/gastos/${gasto.id}`}
-                                className="font-semibold text-dourado hover:underline"
+                          <td className={visual.encolher}>
+                            <div className="flex items-center justify-end gap-2">
+                              <button
+                                type="button"
+                                onClick={() => alternar(moto.chave)}
+                                aria-expanded={estaAberta}
+                                className={visual.abrir}
                               >
-                                Editar
-                              </Link>
+                                {estaAberta ? "Fechar" : "Ver gastos"}
+                              </button>
 
-                              <ExcluirGastoButton
-                                gastoId={String(gasto.id)}
-                                descricao={
-                                  gasto.descricao ||
-                                  gasto.categoria ||
-                                  "este lançamento"
-                                }
-                              />
+                              {moto.id && (
+                                <Link
+                                  href={`/motos/${moto.id}`}
+                                  className={visual.botaoIcone}
+                                  title="Ver moto"
+                                  aria-label={`Ver ficha da ${moto.nome}`}
+                                >
+                                  <Eye size={17} />
+                                </Link>
+                              )}
                             </div>
                           </td>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
 
-                <div className="flex justify-end border-t border-grafite-claro bg-preto/30 px-5 py-4">
-                  <div className="text-right">
-                    <p className="text-xs text-texto-suave">
-                      Custo total desta moto
-                      {mes !== "todos" && " no mês"}
+                        {estaAberta && (
+                          <tr className={visual.detalhesLinha}>
+                            <td colSpan={4}>
+                              <GastosDaMoto
+                                moto={moto}
+                                mes={mes}
+                                tituloMes={tituloMes}
+                              />
+                            </td>
+                          </tr>
+                        )}
+                      </Fragment>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Celular: cada moto um cartão. */}
+            <div className="md:hidden">
+              {lista.map((moto) => {
+                const estaAberta = aberta === moto.chave;
+
+                return (
+                  <article
+                    key={moto.chave}
+                    className={`${visual.cartaoVenda} ${
+                      estaAberta ? visual.cartaoVendaAberto : ""
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <span className={visual.txtItem}>{moto.nome}</span>
+                        {moto.vendida && <SeloVendida />}
+                        <span className={`${visual.txtSuave} mt-0.5 block`}>
+                          {moto.detalhe}
+                        </span>
+                      </div>
+
+                      <span className={`${visual.txtOuro} text-base`}>
+                        {formatarMoeda(moto.total)}
+                      </span>
+                    </div>
+
+                    <p className={`${visual.txtSuave} mt-2`}>
+                      {textoDosGastos(moto)}
+                      {moto.ultima && ` · último em ${formatarData(moto.ultima)}`}
                     </p>
 
-                    <p className="text-xl font-bold text-dourado">
-                      {formatarMoeda(moto.total)}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </details>
-          ))}
-        </div>
-      )}
+                    <div className="mt-3 flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => alternar(moto.chave)}
+                        aria-expanded={estaAberta}
+                        className={`${visual.abrir} flex-1 justify-center`}
+                      >
+                        {estaAberta ? "Fechar" : "Ver gastos"}
+                        <ChevronDown
+                          size={15}
+                          aria-hidden="true"
+                          className={`${visual.seta} ${
+                            estaAberta ? visual.setaAberta : ""
+                          }`}
+                        />
+                      </button>
+
+                      {moto.id && (
+                        <Link
+                          href={`/motos/${moto.id}`}
+                          className={visual.botaoIcone}
+                          aria-label={`Ver ficha da ${moto.nome}`}
+                        >
+                          <Eye size={17} />
+                        </Link>
+                      )}
+                    </div>
+
+                    {estaAberta && (
+                      <div className="mt-3">
+                        <GastosDaMoto moto={moto} mes={mes} tituloMes={tituloMes} />
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          </>
+        )}
+
+        <footer className={visual.rodape}>
+          {lista.length} {lista.length === 1 ? "moto" : "motos"} ·{" "}
+          {lancamentos} {lancamentos === 1 ? "lançamento" : "lançamentos"} ·{" "}
+          {formatarMoeda(total)}
+          {procura && " · a busca vale para o mês escolhido"}
+        </footer>
+      </section>
     </div>
   );
 }
