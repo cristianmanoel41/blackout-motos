@@ -16,7 +16,7 @@ import {
   TAXA_MINIMA,
   parcelaPrice,
 } from "@/lib/dados/parcela";
-import { noCartao } from "@/lib/dados/cartao-maquininha";
+import { CARTAO, noCartao } from "@/lib/dados/cartao-maquininha";
 
 /*
  * A PARCELA NA HORA, DENTRO DA PÁGINA DA MOTO
@@ -42,11 +42,12 @@ import { noCartao } from "@/lib/dados/cartao-maquininha";
  */
 
 /*
- * Os prazos do cartão que viram botão. A maquininha vai de 1x
- * a 24x; oito botões cobrem o que se pergunta sem virar uma
- * grade de 24.
+ * Os prazos do cartão: todos os da maquininha, de 1x a 24x.
+ * Eram só oito botões, e o cliente que queria 8x ou 20x não
+ * achava (pedido do dono, 12/12/2026). Seis por linha cabem
+ * no celular e na coluna da página da moto.
  */
-const PRAZOS_DO_CARTAO = [1, 3, 6, 10, 12, 15, 18, 24];
+const PRAZOS_DO_CARTAO = CARTAO.map((linha) => linha.parcelas);
 
 type Forma = "financiamento" | "cartao";
 
@@ -76,7 +77,8 @@ export default function ParcelaNaHora({
   const [entrada, setEntrada] = useState("");
   /* 48x de saída: é o prazo que a maioria pergunta primeiro. */
   const [meses, setMeses] = useState(48);
-  /* 12x de saída no cartão: é o prazo com promoção da maquininha. */
+  /* 12x de saída no cartão: é o prazo mais pedido. O aviso de
+     promoção saiu a pedido do dono (12/12/2026). */
   const [vezes, setVezes] = useState(12);
 
   if (!(preco > 0)) return null;
@@ -187,7 +189,7 @@ export default function ParcelaNaHora({
       />
 
       {noCartaoAgora ? (
-        <div className="mt-3 grid grid-cols-4 gap-1.5" role="group" aria-label="Parcelas no cartão">
+        <div className="mt-3 grid grid-cols-6 gap-1.5" role="group" aria-label="Parcelas no cartão">
           {PRAZOS_DO_CARTAO.map((quantas) => (
             <button
               key={quantas}
@@ -234,12 +236,6 @@ export default function ParcelaNaHora({
             total no cartão{" "}
             <strong className="claro">{formatarMoeda(cartao.total)}</strong>
           </p>
-          {cartao.promocional && (
-            <p className="mt-1.5 text-[11.5px] font-semibold ouro">
-              Promoção da maquininha: o total sai menor que em{" "}
-              {cartao.parcelas - 1}x
-            </p>
-          )}
         </div>
       ) : (
         <div className="mt-4 rounded-xl bg-black/40 px-4 py-3 text-center">

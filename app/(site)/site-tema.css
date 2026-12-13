@@ -3,16 +3,14 @@
  * TEMA DO SITE - o mesmo padrão do sistema (12/12/2026)
  *
  * O site passa a usar a identidade do painel (app/orca-tema.css):
- * fundo de fibra de carbono com linhas douradas, cartões em
- * vidro grafite, cabeçalho em vidro e o dourado #EAB308.
+ * cartões em vidro grafite, cabeçalho em vidro e o dourado #EAB308.
  *
  * Vem por último na moldura do site (app/(site)/layout.tsx),
  * depois do cores-arte.css, e só mexe na aparência. Os botões
  * claros e o verde do WhatsApp (aprovados em 18/11/2026) ficam.
  *
- * Desempenho: no celular os cartões não levam desfoque (pesa
- * na rolagem e na nota do PageSpeed); ficam só mais fechados.
- * A imagem do fundo do celular é a versão de 19 KB.
+ * Desempenho: os cartões não levam desfoque (pesa na rolagem
+ * e na nota do PageSpeed). Sem a arte de fundo, desde 12/12.
  * ============================================================
  */
 
@@ -37,42 +35,14 @@
     0 14px 36px rgba(0, 0, 0, 0.45),
     0 0 30px -8px rgba(var(--ouro-rgb), 0.22);
 
-  position: relative;
-  isolation: isolate;
-  background: transparent !important;
 }
 
-/* ---------- O fundo, fixo atrás de tudo ---------- */
+/* ---------- Fundo ----------
+   A arte de fibra de carbono saiu a pedido (12/12/2026): o site
+   volta ao preto liso do sistema. Ela continua no painel. */
 
-.site-blackout.v2::before {
-  content: '';
-  pointer-events: none;
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  background: #09090b url('/fundo-sistema.webp') center / cover no-repeat;
-}
-
-@media (max-width: 767px) {
-  .site-blackout.v2::before {
-    background-image: url('/fundo-sistema-celular.webp');
-    background-position: 70% center;
-  }
-}
-
-html:has(.site-blackout.v2),
-body:has(.site-blackout.v2) {
-  background: #09090b;
-}
-
-/* As faixas que eram pretas chapadas deixam o fundo aparecer. */
-.site-blackout.v2 .cinema,
-.v2 .cinema {
-  background: rgba(9, 9, 11, 0.35) !important;
-}
-
-.site-blackout.v2 :is(.bg-\[\#0c0c10\], .bg-\[\#0b0b0e\], .bg-\[\#050506\]) {
-  background: var(--site-faixa) !important;
+.site-blackout.v2 {
+  background: #09090b !important;
 }
 
 /* ---------- Cabeçalho em vidro ---------- */
@@ -92,8 +62,6 @@ body:has(.site-blackout.v2) {
   border: 1px solid var(--site-borda) !important;
   border-radius: var(--site-raio) !important;
   box-shadow: var(--site-sombra) !important;
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
   transition:
     border-color 200ms ease,
     box-shadow 200ms ease,
@@ -138,10 +106,4 @@ body:has(.site-blackout.v2) {
   border-color: var(--ouro) !important;
   box-shadow: 0 0 0 3px rgba(var(--ouro-rgb), 0.16) !important;
   outline: none;
-}
-
-@media print {
-  .site-blackout.v2::before {
-    display: none;
-  }
 }
