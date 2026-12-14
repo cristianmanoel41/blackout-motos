@@ -64,577 +64,38 @@
 }
 
 /*
- * O FUNDO DA TELA DE LOGIN: A VISAO DO PILOTO
+ * O FUNDO DA TELA DE LOGIN (14/12/2026)
  *
- * A tela e o que o piloto ve pela abertura do capacete: a
- * estrada correndo embaixo, o farol abrindo o caminho, o
- * brilho do horizonte a frente e a moldura escura fechando em
- * volta.
- *
- * O ALVO E PARECER FILMAGEM, NAO DESENHO
- *
- * O que separa uma coisa da outra nao e quantidade de pixels:
- * e que imagem de camera tem grao, tem borrao no que passa
- * perto, tem chao de pedra e treme junto com a maquina. Sao
- * essas quatro coisas que esta cena faz - e por isso ela nao
- * precisa de video, que custaria megabytes no login de todo
- * mundo e ainda traria problema de licenca.
- *
- * As camadas, de tras para a frente:
- *
- *   .fundoLogin      a noite e o brilho do horizonte
- *   .mundoLogin      o que treme junto com a moto, e dentro:
- *     .estradaLogin    a pista nitida, correndo
- *     .estradaPerto    a mesma pista borrada, so no que passa
- *                      perto - o borrao de movimento
- *   .reflexoVisor    o brilho do plastico do visor
- *   .capaceteLogin   a moldura da abertura
- *   .granulado       o grao do sensor, por cima de tudo
- *
- * A LICAO DA GRADE ANTIGA: o que e deitado com rotateX gira em
- * volta do transform-origin. Se esse ponto cair fora da janela,
- * o desenho gira para onde ninguem ve - foi assim que a grade
- * da primeira versao ficou invisivel. Por isso a estrada tem o
- * rodape colado no rodape da tela, que e onde fica o eixo.
+ * A mesma arte do painel (fibra de carbono e a curva dourada,
+ * public/fundo-sistema*.webp), a pedido da loja. Saiu a cena
+ * animada da estrada vista pelo capacete: a imagem e parada,
+ * leve no celular e igual a que a pessoa ve depois de entrar.
  */
 .fundoLogin {
   pointer-events: none;
   position: fixed;
   inset: 0;
   z-index: 0;
-  overflow: hidden;
-  /*
-   * Preto puro, sem clarao nenhum.
-   *
-   * Havia um brilho dourado no horizonte e um farol branco
-   * abrindo a pista. Os dois acendiam o fundo, e era isso que
-   * aparecia como mancha clara atras do formulario. Saíram em
-   * 02/10/2026 a pedido: o que da forma a cena agora e so o
-   * cinza do asfalto contra o preto de tudo em volta.
-   */
-  background: #000;
+  background: #000 url('/fundo-sistema.webp') center / cover no-repeat;
 }
 
-/*
- * O MUNDO QUE TREME
- *
- * Moto em movimento vibra, e a camera vibra junto. O tremor e
- * minusculo de proposito - dois decimos de por cento. Grande
- * o bastante para o olho sentir que aquilo e captado, pequeno
- * o bastante para ninguem conseguir apontar o que mudou.
- *
- * Treme o mundo, nunca o capacete: o capacete esta preso a
- * cabeca de quem olha, entao para o piloto ele e a unica coisa
- * parada na cena.
- */
-.mundoLogin {
-  pointer-events: none;
-  position: fixed;
-  inset: 0;
-  z-index: 1;
-  overflow: hidden;
-}
-
-/*
- * A GUINADA
- *
- * Moto em linha reta nao anda reta: ela bamboleia de leve o
- * tempo todo, e a estrada entra e sai do meio do quadro. Essa
- * assimetria lenta e o que mais separa filmagem de desenho -
- * mais que o grao, mais que o borrao. Desenho e simetrico;
- * camera em cima de maquina, nunca.
- *
- * Dezenove segundos para ir de um lado ao outro: ninguem
- * percebe acontecer, todo mundo percebe se faltar.
- *
- * Ela mora separada do tremor porque as duas mexem no mesmo
- * transform - juntas no mesmo elemento, uma apagaria a outra.
- */
-.guinadaLogin {
+/* Um veu escuro no meio, para o formulario ler bem por cima
+   da curva dourada. */
+.fundoLogin::after {
+  content: '';
   position: absolute;
   inset: 0;
-  animation: guinarMoto 19s ease-in-out infinite alternate;
-}
-
-@keyframes guinarMoto {
-  from {
-    transform: translate3d(-1.4%, 0, 0) rotate(-0.55deg);
-  }
-  to {
-    transform: translate3d(1.4%, 0, 0) rotate(0.55deg);
-  }
-}
-
-/* O tremor do motor, por dentro da guinada. */
-.tremorLogin {
-  position: absolute;
-  inset: 0;
-  animation: tremerMoto 2.4s ease-in-out infinite;
-}
-
-@keyframes tremerMoto {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0);
-  }
-  22% {
-    transform: translate3d(0.14%, 0.2%, 0);
-  }
-  48% {
-    transform: translate3d(-0.12%, 0.1%, 0);
-  }
-  71% {
-    transform: translate3d(0.09%, -0.16%, 0);
-  }
-}
-
-/*
- * A ESTRADA
- *
- * Um retangulo deitado para tras, com seis desenhos por cima.
- * Dois deles correm - o tracejado e a pedra do asfalto - e os
- * dois correm no mesmo passo, 152px por volta, senao a pista
- * deslizaria por baixo das faixas.
- *
- * O desenho e empurrado por background-position, e nao por
- * transform: assim a perspectiva nao e recalculada a cada
- * quadro, e quem esta perto corre mais que quem esta longe,
- * como na estrada de verdade.
- *
- * A altura e a perspectiva saem de conta, nao de tentativa: o
- * topo projetado de um plano deitado vale
- *   800 - h*cos(t) * p/(p + h*sin(t))
- * e o horizonte, com h infinito, vale 800 - p/tan(t). Com
- * 900px a 66 graus a estrada nasce em 65% da altura da tela e
- * o horizonte fica em 50% - ela ocupa o terco de baixo em vez
- * de uma tira no rodape.
- */
-.estradaLogin,
-.estradaPerto {
-  pointer-events: none;
-  position: absolute;
-  left: max(-40%, -620px);
-  right: max(-40%, -620px);
-  bottom: 0;
-  /*
-   * Teto em pixels, nao so em porcentagem.
-   *
-   * Numa janela de 1440 de altura, 240% seriam 3456px de
-   * camada - e memoria de desenho cresce com a area. O teto
-   * mexe de leve no horizonte e segura o custo numa tela
-   * grande.
-   */
-  height: min(240%, 1500px);
-  transform: perspective(900px) rotateX(66deg);
-  transform-origin: 50% 100%;
-  background-image:
-    /*
-     * O tracejado do meio, com as pontas moles.
-     *
-     * Antes as paradas eram duras - a faixa comecava e acabava
-     * num pixel exato. A perspectiva amplia o que esta perto em
-     * tres, quatro vezes, e borda reta ampliada vira escada:
-     * eram esses os quadrados brancos feios.
-     *
-     * Agora a cor nasce e morre dentro de uma rampa de 6px. O
-     * desenho fica o mesmo de longe e deixa de ter canto vivo
-     * de perto.
-     */
-    url('/faixa.png'),
-    /*
-     * As duas linhas da beira, tambem em rampa.
-     *
-     * Uma linha de meio por cento de largura, deitada em
-     * perspectiva, e uma diagonal finissima - o pior caso para
-     * serrilha. Com a cor saindo de transparente e voltando
-     * para transparente, a propria rampa faz o trabalho que o
-     * antisserrilhado nao faz.
-     */
-      linear-gradient(
-        90deg,
-        transparent 0 40.2%,
-        rgba(150, 153, 162, 0.3) 40.8%,
-        transparent 41.4% 58.6%,
-        rgba(150, 153, 162, 0.3) 59.2%,
-        transparent 59.8% 100%
-      ),
-    /* o acostamento tapa a pedra fora da pista: o granulado
-       so pertence ao asfalto, e sobre o preto das beiras ele
-       virava chuvisco */
-      linear-gradient(
-        90deg,
-        #000 0 34%,
-        transparent 40% 60%,
-        #000 66% 100%
-      ),
-    /* a pedra do asfalto */ url('/asfalto.png'),
-    /* o escuro do longe, por cima da pista */
-      linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.55) 42%, transparent 100%),
-    /* a pista: cinza fechado no meio, preto nas beiras */
-      linear-gradient(
-        90deg,
-        #000 0 34%,
-        #141619 40% 60%,
-        #000 66% 100%
-      );
-  background-size:
-    28px 152px,
-    100% 100%,
-    100% 100%,
-    76px 76px,
-    100% 100%,
-    100% 100%;
-  background-position:
-    50% 0,
-    0 0,
-    0 0,
-    0 0,
-    0 0,
-    0 0;
-  background-repeat: repeat-y, no-repeat, no-repeat, repeat, no-repeat,
-    no-repeat;
-  animation: correrEstrada 1.7s linear infinite;
-  /* Longe, o tracejado se acumula num borrao: a mascara apaga
-     o comeco da estrada e deixa so o que da para ler. */
-  mask-image: linear-gradient(
-    180deg,
-    transparent 0%,
-    rgba(0, 0, 0, 0.5) 16%,
-    #000 38%,
-    #000 100%
-  );
-  -webkit-mask-image: linear-gradient(
-    180deg,
-    transparent 0%,
-    rgba(0, 0, 0, 0.5) 16%,
-    #000 38%,
-    #000 100%
+  background: radial-gradient(
+    ellipse 60% 70% at 50% 50%,
+    rgba(0, 0, 0, 0.55),
+    transparent 75%
   );
 }
 
-/*
- * O BORRAO DE MOVIMENTO
- *
- * A mesma pista, borrada, aparecendo so no pedaco que passa
- * mais perto. E o que uma camera faz sozinha: o que esta longe
- * sai nitido, o que passa rente ao olho vira risco.
- *
- * Sem isto, a faixa do meio chega ao rodape como um quadrado
- * perfeito a 1,7 segundo por volta - e quadrado perfeito em
- * movimento e a assinatura do desenho animado.
- *
- * Ela nasce da mesma regra da pista nitida (os dois nomes
- * dividem o bloco acima), entao as duas correm no mesmo passo
- * e nunca saem de sincronia.
- */
-/*
- * O RECORTE DO BORRAO
- *
- * A pista borrada so aparece na faixa de baixo, mas o
- * navegador desenhava as tres telas de altura dela antes de
- * jogar fora o que a mascara esconde. Recortada, sobe de 71
- * para 78 quadros por segundo - medido, nao suposto.
- *
- * O raio do desfoque, esse, nao muda nada: 7px, 5px e 2,5px
- * deram o mesmo numero. O que custa e existir uma segunda
- * pista inteira, nao o quanto ela esta borrada.
- *
- * A altura de dentro passa a ser em vh para a conta da
- * perspectiva nao mudar: 300% de um pai de 40% seria outra
- * estrada.
- */
-.recorteDoBorrao {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 40%;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.estradaPerto {
-  height: min(240vh, 1500px);
-  filter: blur(7px);
-  opacity: 0.9;
-  mask-image: linear-gradient(
-    180deg,
-    transparent 0%,
-    transparent 78%,
-    #000 97%
-  );
-  -webkit-mask-image: linear-gradient(
-    180deg,
-    transparent 0%,
-    transparent 78%,
-    #000 97%
-  );
-}
-
-/*
- * A ordem aqui tem que bater com a ordem de background-image,
- * uma entrada por camada. Ao tirar o farol da pista eu esqueci
- * de tirar daqui: sobrou uma posicao a mais, cada camada
- * herdou a da vizinha, e o tracejado do meio foi parar na
- * beira esquerda da tela.
- *
- * Correm so duas: o tracejado (1a) e a pedra do asfalto (4a).
- */
-@keyframes correrEstrada {
-  from {
-    background-position:
-      50% 0,
-      0 0,
-      0 0,
-      0 0,
-      0 0,
-      0 0;
-  }
-  to {
-    background-position:
-      50% 152px,
-      0 0,
-      0 0,
-      0 152px,
-      0 0,
-      0 0;
-  }
-}
-
-/*
- * O BRILHO DO VISOR
- *
- * O plastico do visor nao e invisivel: ele devolve um pouco da
- * luz num risco largo e mole, que anda conforme a cabeca mexe.
- * Bem fraco - e o que separa "olhar a estrada" de "olhar uma
- * foto da estrada".
- */
-.reflexoVisor {
-  pointer-events: none;
-  position: fixed;
-  inset: -25%;
-  z-index: 3;
-  background: linear-gradient(
-    116deg,
-    transparent 28%,
-    rgba(255, 255, 255, 0.03) 42%,
-    rgba(224, 177, 41, 0.05) 50%,
-    rgba(255, 255, 255, 0.026) 58%,
-    transparent 72%
-  );
-  filter: blur(10px);
-  animation: derivarVisor 13s ease-in-out infinite alternate;
-}
-
-@keyframes derivarVisor {
-  from {
-    transform: translate3d(-4%, -2%, 0) rotate(0deg);
-  }
-  to {
-    transform: translate3d(5%, 2.5%, 0) rotate(2deg);
-  }
-}
-
-/*
- * A MOLDURA DO CAPACETE
- *
- * A abertura do visor: escuro cheio em cima (a testeira) e
- * embaixo (a queixeira), com os cantos fechando em oval. E a
- * camada que transforma uma estrada numa estrada VISTA DE
- * DENTRO - sem ela as outras sao so um fundo bonito.
- *
- * Fica acima da paisagem, mas abaixo do formulario: o capacete
- * escurece a estrada, nunca o que se vai ler.
- */
-.capaceteLogin {
-  pointer-events: none;
-  position: fixed;
-  inset: 0;
-  z-index: 4;
-  background:
-    /* a queixeira */
-    linear-gradient(
-      0deg,
-      #000 0%,
-      rgba(0, 0, 0, 0.84) 3%,
-      rgba(0, 0, 0, 0.52) 7%,
-      rgba(0, 0, 0, 0.26) 12%,
-      transparent 20%
-    ),
-    /* a testeira, mais funda que a queixeira */
-      linear-gradient(
-        180deg,
-        #000 0%,
-        rgba(0, 0, 0, 0.95) 6%,
-        rgba(0, 0, 0, 0.66) 11%,
-        rgba(0, 0, 0, 0.38) 18%,
-        transparent 28%
-      ),
-    /* a abertura, fechando em oval nos cantos */
-      radial-gradient(
-        ellipse 104% 70% at 50% 50%,
-        transparent 50%,
-        rgba(0, 0, 0, 0.16) 61%,
-        rgba(0, 0, 0, 0.42) 76%,
-        rgba(0, 0, 0, 0.68) 88%,
-        rgba(0, 0, 0, 0.88) 100%
-      );
-}
-
-/*
- * O GRAO
- *
- * O ruido do sensor, por cima de tudo. E a camada mais barata
- * da cena e a que mais faz diferenca: imagem de verdade nunca
- * e lisa, e qualquer superficie perfeitamente limpa o olho le
- * como desenho.
- *
- * O ladrilho pula de posicao em degraus, nunca deslizando: o
- * grao de um filme troca a cada quadro, nao escorrega pela
- * tela.
- */
-.granulado {
-  pointer-events: none;
-  position: fixed;
-  inset: 0;
-  z-index: 5;
-  background-image: url('/grao.png');
-  background-size: 140px 140px;
-  /*
-   * Antes esta camada so PINTAVA por cima, e todos os valores
-   * dela eram mais claros que a cena: numa tela preta isso nao
-   * e grao, e um punhado de pontos brancos acendendo.
-   *
-   * Com overlay, o cinza medio do ladrilho nao muda nada, o
-   * que esta acima clareia e o que esta abaixo escurece. Sobre
-   * fundo escuro o overlay puxa mais para baixo que para cima,
-   * entao ele tambem aprofunda o preto.
-   */
-  mix-blend-mode: overlay;
-  opacity: 0.5;
-  animation: trocarGrao 0.6s steps(1) infinite;
-}
-
-/*
- * O grao troca de posicao em degraus, nunca deslizando: o grao
- * de um filme troca a cada quadro, nao escorrega pela tela.
- *
- * QUEM MOVE E O DESENHO, NAO A CAMADA. Enquanto isto era um
- * transform, cada deslocamento descobria uma tira na beira da
- * tela - e essa tira piscava preta seis vezes por segundo, na
- * borda inteira. Com background-position o ladrilho se repete
- * para sempre e nao existe beira para descobrir.
- */
-@keyframes trocarGrao {
-  0% {
-    background-position: 0 0;
-  }
-  20% {
-    background-position: -37px 23px;
-  }
-  40% {
-    background-position: 29px -51px;
-  }
-  60% {
-    background-position: -19px -31px;
-  }
-  80% {
-    background-position: 44px 17px;
-  }
-}
-
-/*
- * A TRAVA DO ZOOM
- *
- * Quem amplia a tela faz o navegador redesenhar tudo numa
- * resolucao maior, e o custo sobe com o QUADRADO da escala:
- * tres vezes de zoom, nove vezes mais pixels. E a mesma porta
- * pela qual o Safari do iPhone matou a aba.
- *
- * A classe e posta e tirada pelo TelaDeLogin, que escuta o
- * visualViewport. Fica o preto, o capacete e o formulario -
- * que e o que a pessoa ampliou a tela para ler.
- */
-.telaAmpliada .mundoLogin,
-.telaAmpliada .granulado,
-.telaAmpliada .reflexoVisor {
-  display: none !important;
-}
-/*
- * O CELULAR NAO AGUENTA A CENA INTEIRA
- *
- * Em 02/10/2026 o Safari do iPhone passou a matar a aba no
- * login: "um problema ocorreu repetidamente". Nao era rede nem
- * login - era memoria.
- *
- * A conta: a pista media 210% por 300% da tela. Num iPhone de
- * 390x844 com tela de 3x isso da 18 milhoes de pixels, 71 MB
- * numa camada so. Vezes duas, porque existe a copia borrada, e
- * mais o buffer do desfoque e o do grao misturado: passava de
- * 170 MB. No computador sobra memoria para isso; no telefone,
- * nao.
- *
- * Entao no celular caem as tres camadas caras. O que fica - a
- * pista correndo, o farol, o capacete, o grao - e a cena que
- * importa; o que sai e o requinte que ninguem nota numa tela
- * de seis polegadas.
- */
-@media (max-width: 900px) {
-  /* A copia borrada e a mais cara de todas, e e a que menos
-     se percebe no telefone. */
-  .recorteDoBorrao {
-    display: none;
-  }
-
-  /*
-   * A pista do celular.
-   *
-   * Encolhida para caber na memoria, ela ocupava so 29% da
-   * tela e ficava pequena demais. A alavanca certa nao e o
-   * tamanho e sim o ANGULO: deitar menos faz a estrada subir
-   * na tela sem pedir um pixel a mais de memoria.
-   *
-   * A 66 graus ela ocupava 29% da tela; a 56 graus ocupa 45%.
-   * O custo das duas e o mesmo - o que muda e so para onde o
-   * plano aponta.
-   *
-   * Na tela grande o angulo continua 66: la a estrada e mais
-   * larga que alta, e deitar menos faria ela subir por tras do
-   * formulario.
-   */
-  .estradaLogin {
-    left: -30%;
-    right: -30%;
-    height: 220%;
-    transform: perspective(900px) rotateX(56deg);
-  }
-
-  /* O grao para de misturar e passa a so cobrir a tela: a
-     mistura obriga o navegador a guardar mais uma copia de
-     tudo que esta embaixo. */
-  .granulado {
-    mix-blend-mode: normal;
-    opacity: 0.07;
-  }
-}
-/*
- * Quem desligou animacao no sistema ve a mesma estrada, parada.
- * A cena continua de pe - o capacete, o asfalto, o horizonte -
- * so nao corre, nao treme e nao pisca.
- */
-@media (prefers-reduced-motion: reduce) {
-  .estradaLogin,
-  .estradaPerto,
-  .guinadaLogin,
-  .tremorLogin,
-  .reflexoVisor,
-  .granulado {
-    animation: none !important;
-  }
-
-  /* Parada, a pista borrada so suja a nitida. */
-  .estradaPerto {
-    opacity: 0;
+@media (max-width: 767px) {
+  .fundoLogin {
+    background-image: url('/fundo-sistema-celular.webp');
+    background-position: 70% center;
   }
 }
 
@@ -682,13 +143,60 @@
 }
 
 @media (max-width: 640px) {
-  .fundoLogin {
-    background-position: 58% center;
-  }
-
   .logoLogin {
     top: 1rem;
     width: min(68vw, 230px);
     height: 105px;
   }
+}
+
+/*
+ * A MARCA NUNCA FICA ATRAS DO FORMULARIO (14/12/2026)
+ *
+ * A logo era fixa no alto e o formulario era centralizado na
+ * tela inteira: em janela baixa (notebook, celular deitado) o
+ * cartao subia por cima da marca. Agora as duas coisas ficam
+ * em coluna - a logo em cima e o formulario centralizado no
+ * espaco que sobra embaixo dela. Se faltar altura, a pagina
+ * rola em vez de sobrepor.
+ */
+.loginComLogo {
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+}
+
+.logoLogin {
+  position: relative;
+  top: auto;
+  left: auto;
+  flex: none;
+  margin: 2rem auto 0;
+  transform: none;
+}
+
+.conteudoLogin {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.conteudoLogin > :global(*) {
+  flex: 1;
+  min-height: 0 !important;
+  padding-top: 1.5rem;
+  padding-bottom: 2.5rem;
+}
+
+@media (max-width: 640px) {
+  .logoLogin {
+    margin-top: 1rem;
+  }
+}
+
+/* A letra do sistema interno também no login (14/12/2026). */
+.loginComLogo,
+.loginComLogo :global(:is(h1, h2, p, span, a, button, input, label)) {
+  font-family: var(--fonte-painel), var(--fonte-site), Inter, system-ui, sans-serif;
 }

@@ -19,20 +19,33 @@
 
 [data-v4] {
   /* ---- Paleta ---- */
-  --orca-ouro: #eab308;
-  --orca-ouro-claro: #facc15;
-  --orca-ouro-rgb: 234, 179, 8;
+  /* Dourado champanhe (14/12/2026): mais quente e menos
+     amarelo que o #eab308 de antes. */
+  --orca-ouro: #d9b56f;
+  --orca-ouro-claro: #ecd29a;
+  --orca-ouro-escuro: #b08a45;
+  --orca-ouro-rgb: 217, 181, 111;
+  --orca-ouro-botao: linear-gradient(180deg, #efd59c 0%, #d9b56f 55%, #c29a52 100%);
   --orca-preto: #09090b;
   --orca-grafite: #18181b;
   --orca-texto: #fafafa;
   --orca-texto-2: #a1a1aa;
 
   /* ---- Vidro (cartões, listas, menu) ---- */
-  --orca-vidro: rgba(24, 24, 27, 0.85);
-  --orca-vidro-2: rgba(39, 39, 42, 0.5);
-  --orca-vidro-fundo: rgba(9, 9, 11, 0.55);
-  --orca-vidro-menu: rgba(9, 9, 11, 0.78);
-  --orca-desfoque: blur(12px);
+  /*
+   * Superfícies LISAS (14/12/2026): grafite quase opaco e sem
+   * desfoque. A curva dourada do fundo aparece só nas margens
+   * livres, nunca atrás de tabela ou formulário. Os nomes
+   * "vidro" ficaram para não mexer em quem já lê daqui.
+   */
+  --orca-vidro: #131315;
+  --orca-vidro-2: #1b1b1e;
+  --orca-vidro-fundo: #0e0e10;
+  --orca-vidro-menu: rgba(10, 10, 12, 0.97);
+  --orca-desfoque: none;
+  --orca-superficie-relevo: linear-gradient(160deg, #1d1d20 0%, #141416 55%, #0f0f11 100%);
+  /* Tamanho do canto chanfrado dos cartões e painéis. */
+  --orca-chanfro: 16px;
   --orca-borda: rgba(255, 255, 255, 0.08);
   --orca-borda-forte: rgba(255, 255, 255, 0.14);
   --orca-raio: 14px;
@@ -308,4 +321,163 @@
     --orca-vidro: rgba(24, 24, 27, 0.96);
     --orca-vidro-menu: rgba(9, 9, 11, 0.96);
   }
+}
+
+/* ------------------------------------------------------------
+ * IDENTIDADE FUTURISTA (14/12/2026)
+ *
+ * Preto e grafite, dourado champanhe só no que é ação principal
+ * e no item ativo do menu, cantos chanfrados nos cartões. Os
+ * chanfros moram nos módulos (dashboard e ListaV4); aqui fica o
+ * que vale para o painel todo.
+ * ------------------------------------------------------------ */
+
+/* Menu: grafite liso com um fio na borda direita. */
+[data-v4] aside[data-v4-menu] {
+  background: linear-gradient(180deg, #111113 0%, #0b0b0d 100%) !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/*
+ * Item ativo: faixa champanhe com barra à esquerda e o canto
+ * de baixo chanfrado, com o fio dourado na diagonal (igual aos
+ * cartões).
+ */
+[data-v4] aside[data-v4-menu] nav a[data-ativo] {
+  --chanfro-menu: 10px;
+  background:
+    linear-gradient(
+        to top left,
+        transparent calc(50% - 1px),
+        var(--orca-ouro) calc(50% - 1px) calc(50% + 0.5px),
+        transparent calc(50% + 0.5px)
+      )
+      right bottom / var(--chanfro-menu) var(--chanfro-menu) no-repeat,
+    linear-gradient(
+      90deg,
+      rgba(var(--orca-ouro-rgb), 0.22) 0%,
+      rgba(var(--orca-ouro-rgb), 0.07) 75%,
+      rgba(var(--orca-ouro-rgb), 0.03) 100%
+    ) !important;
+  border-radius: 0 !important;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - var(--chanfro-menu)),
+    calc(100% - var(--chanfro-menu)) 100%,
+    0 100%
+  );
+  color: #fff !important;
+  box-shadow: inset 3px 0 0 var(--orca-ouro) !important;
+}
+
+/* Abas do celular: a ativa em champanhe. */
+[data-v4] nav[data-v4-abas] a[data-ativo] {
+  color: var(--orca-ouro) !important;
+}
+
+/* Botões dourados: champanhe com leve relevo. */
+:root:root [data-v4] main button.bg-dourado,
+:root:root [data-v4] main a.bg-dourado,
+:root:root [data-v4] main button.bg-yellow-500,
+:root:root [data-v4] main a.bg-yellow-500,
+:root:root [data-v4] main button.bg-yellow-400,
+:root:root [data-v4] main a.bg-yellow-400,
+[data-v4] [data-v4-novo] {
+  background: var(--orca-ouro-botao) !important;
+  color: #141008 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 6px 16px -6px rgba(var(--orca-ouro-rgb), 0.55) !important;
+}
+
+:root:root [data-v4] main button.bg-dourado:hover,
+:root:root [data-v4] main a.bg-dourado:hover,
+:root:root [data-v4] main button.bg-yellow-500:hover,
+:root:root [data-v4] main a.bg-yellow-500:hover,
+[data-v4] [data-v4-novo]:hover {
+  background: var(--orca-ouro-claro) !important;
+}
+
+/* Busca do topo: campo liso com borda fina. */
+[data-v4] [data-v4-botao-busca] {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #0e0e10;
+}
+
+[data-v4] [data-v4-botao-busca]:hover {
+  border-color: rgba(var(--orca-ouro-rgb), 0.45);
+}
+
+/*
+ * Teclado: todo controle focado pelo Tab ganha o anel
+ * champanhe. Só no foco por teclado (:focus-visible), o clique
+ * do mouse não acende nada.
+ */
+[data-v4] :is(a, button, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--orca-ouro) !important;
+  outline-offset: 2px;
+}
+
+/* Item do menu é recortado: o anel vai para dentro. */
+[data-v4] aside[data-v4-menu] nav a:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Campos de formulário: grafite liso, mesmo sem cartão. */
+:root [data-v4] input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+:root [data-v4] select,
+:root [data-v4] textarea {
+  background: #0e0e10 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-v4] * {
+    transition: none !important;
+  }
+}
+
+/* ------------------------------------------------------------
+ * LETRA DO SISTEMA (14/12/2026)
+ *
+ * Plus Jakarta Sans no painel inteiro (definida em
+ * lib/fonte-site.ts). Números com largura fixa, para valor e
+ * lucro ficarem alinhados nas colunas.
+ * ------------------------------------------------------------ */
+
+:root [data-v4],
+:root [data-v4] :is(h1, h2, h3, h4, p, span, a, button, input, select, textarea, label, th, td, li, dt, dd) {
+  font-family: var(--fonte-painel), var(--fonte-site), Inter, system-ui, sans-serif;
+}
+
+:root [data-v4] {
+  font-feature-settings: normal;
+  letter-spacing: -0.005em;
+}
+
+:root [data-v4] :is(td, th, input) {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Menu: um pouco mais de peso e de respiro. */
+[data-v4] aside[data-v4-menu] nav a {
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  letter-spacing: -0.01em;
+}
+
+[data-v4] aside[data-v4-menu] nav a[data-ativo] {
+  font-weight: 700 !important;
+}
+
+[data-v4] aside[data-v4-menu] [data-v4-grupo] {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+
+/* Código e placa continuam em letra de máquina. */
+:root [data-v4] :is(code, kbd, pre, [class*='txtCodigo'], [class*='txtPlaca']) {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }

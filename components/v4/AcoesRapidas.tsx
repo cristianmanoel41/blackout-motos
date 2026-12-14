@@ -78,7 +78,7 @@ export function BotaoNovo() {
                 onClick={() => setAberto(false)}
                 className="flex items-center gap-3 rounded-lg px-3 py-2.5 hover:bg-white/[.06]"
               >
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#e0b129]/10 text-[#e0b129]">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[var(--orca-ouro)]/10 text-[var(--orca-ouro)]">
                   <Icone size={16} />
                 </span>
                 <span className="min-w-0">
@@ -120,7 +120,7 @@ export function BarraDeBaixo({ aoBuscar }: { aoBuscar: () => void }) {
             className="flex flex-col items-center gap-0.5 rounded-lg py-1 text-[10.5px] font-medium"
           >
             {aba.destaque ? (
-              <span className="grid h-8 w-11 place-items-center rounded-full bg-[#e0b129] text-black">
+              <span className="grid h-8 w-11 place-items-center rounded-full bg-[var(--orca-ouro)] text-black">
                 <Icone size={18} strokeWidth={2.2} />
               </span>
             ) : (

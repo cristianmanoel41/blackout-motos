@@ -104,7 +104,7 @@
   border: 1px solid rgba(255, 255, 255, 0.07);
   border-radius: 20px;
   background:
-    radial-gradient(circle at 92% 0%, rgba(224, 177, 41, 0.05), transparent 38%),
+    radial-gradient(circle at 92% 0%, rgba(var(--orca-ouro-rgb), 0.05), transparent 38%),
     linear-gradient(160deg, #191c20 0%, #121417 55%, #0b0c0e 100%);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.06),
@@ -123,7 +123,7 @@
   background: linear-gradient(
     90deg,
     transparent,
-    rgba(224, 177, 41, 0.45),
+    rgba(var(--orca-ouro-rgb), 0.45),
     transparent
   );
   pointer-events: none;
@@ -146,12 +146,12 @@
 
 .cartao:hover {
   transform: translateY(-2px);
-  border-color: rgba(224, 177, 41, 0.3);
+  border-color: rgba(var(--orca-ouro-rgb), 0.3);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.09),
     0 2px 4px rgba(0, 0, 0, 0.4),
     0 18px 38px rgba(0, 0, 0, 0.38),
-    0 0 26px rgba(224, 177, 41, 0.07);
+    0 0 26px rgba(var(--orca-ouro-rgb), 0.07);
 }
 
 /*
@@ -169,16 +169,16 @@
 }
 
 .linha:hover td {
-  background-color: rgba(224, 177, 41, 0.055);
+  background-color: rgba(var(--orca-ouro-rgb), 0.055);
 }
 
 .linha:hover td:first-child {
-  box-shadow: inset 3px 0 0 0 #e0b129;
+  box-shadow: inset 3px 0 0 0 var(--orca-ouro);
 }
 
 /* Clique com retorno: a linha afunda por um instante. */
 .linha:active td {
-  background-color: rgba(224, 177, 41, 0.1);
+  background-color: rgba(var(--orca-ouro-rgb), 0.1);
 }
 
 /*

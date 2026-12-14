@@ -5,7 +5,7 @@ import "./blackout-brand-final.css";
 import "./v4-sistema.css";
 /* A identidade visual do painel: vale por cima dos dois de cima. */
 import "./orca-tema.css";
-import { fonteSite } from "@/lib/fonte-site";
+import { fontePainel, fonteSite } from "@/lib/fonte-site";
 import GlobalBackButton from '@/components/GlobalBackButton'
 import AppShell from '@/components/AppShell'
 
@@ -43,6 +43,7 @@ export default function RootLayout({
           ${geistSans.variable}
           ${geistMono.variable}
           ${fonteSite.variable}
+          ${fontePainel.variable}
           antialiased
         `}
       >

@@ -981,3 +981,248 @@ a.pendencia:focus-visible {
   border-color: rgba(var(--orca-ouro-rgb), 0.28);
   box-shadow: var(--orca-sombra-ouro);
 }
+
+/*
+ * ============================================================
+ * IDENTIDADE FUTURISTA (14/12/2026)
+ *
+ * Por cima de tudo acima. Cartões dos números com canto
+ * chanfrado embaixo à direita e um fio champanhe na diagonal;
+ * painéis com o chanfro em cima à esquerda. Superfície lisa
+ * (sem vidro): a curva dourada do fundo fica só nas margens.
+ *
+ * O chanfro é clip-path, e clip-path corta a sombra de fora.
+ * Por isso a profundidade vem de dois lugares: relevo por dentro
+ * (gradiente e luz no alto) e uma drop-shadow no grupo dos
+ * cartões (.numeros), que é desenhada depois do recorte.
+ * ============================================================
+ */
+
+.numeros {
+  filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.5));
+}
+
+.cartao {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'icone rotulo'
+    'valor valor'
+    'extra extra';
+  align-items: center;
+  column-gap: 12px;
+  min-height: 132px;
+  padding: 18px 20px 20px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 0;
+  background: var(--orca-superficie-relevo);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    inset 0 -24px 40px -30px rgba(0, 0, 0, 0.9);
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - var(--orca-chanfro)),
+    calc(100% - var(--orca-chanfro)) 100%,
+    0 100%
+  );
+}
+
+/* O fio champanhe na diagonal do chanfro. */
+.cartao::after {
+  content: '';
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: calc(var(--orca-chanfro) + 1px);
+  height: calc(var(--orca-chanfro) + 1px);
+  background: linear-gradient(
+    to top left,
+    transparent calc(50% - 1.5px),
+    var(--orca-ouro) calc(50% - 1.5px) calc(50% + 0.5px),
+    transparent calc(50% + 0.5px)
+  );
+  pointer-events: none;
+}
+
+/* O bloco do texto some como caixa: rótulo, número e extra
+   entram direto na grade, com o ícone ao lado do rótulo. */
+.cartao > div:first-child {
+  display: contents;
+}
+
+.cartaoIcone {
+  grid-area: icone;
+  width: auto;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--orca-ouro);
+}
+
+.cartaoIcone svg {
+  width: 30px;
+  height: 30px;
+  stroke-width: 1.6;
+}
+
+.cartaoRotulo {
+  grid-area: rotulo;
+  color: #e4e4e7 !important;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.cartaoValor {
+  grid-area: valor;
+  margin-top: 14px;
+  color: #ffffff !important;
+  font-size: clamp(1.5rem, 3.6vw, 2.6rem);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.cartaoExtra {
+  grid-area: extra;
+  margin-top: 8px;
+  color: #a1a1aa !important;
+}
+
+a.cartaoLink {
+  border-radius: 0;
+}
+
+a.cartaoLink:hover .cartao,
+a.cartaoLink:focus-visible .cartao {
+  border-color: rgba(var(--orca-ouro-rgb), 0.55);
+  background: linear-gradient(160deg, #232327 0%, #17171a 55%, #111113 100%);
+}
+
+@media (max-width: 420px) {
+  .cartao {
+    min-height: 116px;
+    padding: 14px 14px 16px;
+    column-gap: 9px;
+  }
+
+  .cartaoIcone svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  .cartaoRotulo {
+    font-size: 12.5px;
+  }
+}
+
+/* ---------- Painéis: chanfro em cima à esquerda ---------- */
+
+.bloco,
+.panel,
+.goldPanel {
+  position: relative;
+  border-radius: 0;
+  border-color: rgba(255, 255, 255, 0.08);
+  background: var(--orca-vidro);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  clip-path: polygon(
+    var(--orca-chanfro) 0,
+    100% 0,
+    100% 100%,
+    0 100%,
+    0 var(--orca-chanfro)
+  );
+}
+
+.bloco::before,
+.panel::before {
+  content: '';
+  position: absolute;
+  left: -1px;
+  top: -1px;
+  width: calc(var(--orca-chanfro) + 1px);
+  height: calc(var(--orca-chanfro) + 1px);
+  background: linear-gradient(
+    to bottom right,
+    transparent calc(50% - 1.5px),
+    var(--orca-ouro) calc(50% - 1.5px) calc(50% + 0.5px),
+    transparent calc(50% + 0.5px)
+  );
+  pointer-events: none;
+}
+
+.bloco:hover,
+.panel:hover,
+.goldPanel:hover {
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.goldPanel {
+  border-color: rgba(var(--orca-ouro-rgb), 0.35);
+}
+
+.blocoTitulo {
+  font-size: 20px;
+}
+
+/* Atalhos e pendências: a mesma peça, uma faixa em relevo. */
+.atalho,
+.pendencia {
+  min-height: 58px;
+  padding: 10px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 8px;
+  background: linear-gradient(180deg, #1c1c1f 0%, #161618 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.pendencia + .pendencia {
+  margin-top: 10px;
+}
+
+a.pendencia:hover,
+a.pendencia:focus-visible,
+.atalho:hover,
+.atalho:focus-visible {
+  border-color: rgba(var(--orca-ouro-rgb), 0.5);
+  background: linear-gradient(180deg, #222225 0%, #1a1a1d 100%);
+}
+
+/* A seta de "abrir" também nas pendências que são link. */
+a.pendencia::after {
+  content: '';
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-top: 2px solid #c9c9cf;
+  border-right: 2px solid #c9c9cf;
+  transform: rotate(45deg);
+}
+
+a.pendencia:hover::after {
+  border-color: var(--orca-ouro);
+}
+
+/* Cabeçalho: título grande, como na arte. */
+.titulo {
+  font-size: clamp(1.9rem, 4.4vw, 2.8rem);
+}
+
+.seletor {
+  border-radius: 8px;
+  background: #0e0e10;
+}
+
+.icon3d {
+  border-radius: 8px;
+}
+
+.miniCard {
+  border-radius: 8px;
+  background: var(--orca-vidro-2);
+}

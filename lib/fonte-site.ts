@@ -1,4 +1,4 @@
-import { Anton, Archivo, Inter } from "next/font/google";
+import { Anton, Archivo, Inter, Plus_Jakarta_Sans } from "next/font/google";
 
 /*
  * A letra do site: duas fontes, cada uma no seu trabalho.
@@ -49,4 +49,22 @@ export const fonteCartaz = Anton({
   weight: ["400"],
   display: "swap",
   variable: "--fonte-cartaz",
+});
+
+/*
+ * A letra do sistema interno (14/12/2026).
+ *
+ * Geometrica e mais moderna que a Inter, no clima da arte nova
+ * do painel. Vale so dentro do painel e no login (app/orca-tema.css);
+ * o site da loja continua na Inter.
+ *
+ * preload: false - o arquivo so e baixado quando uma tela usa a
+ * letra, entao o cliente que abre o site nao paga por ela.
+ */
+export const fontePainel = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  display: "swap",
+  variable: "--fonte-painel",
+  preload: false,
 });
