@@ -25,6 +25,12 @@ type Documento = {
    */
   espalhar?: boolean;
   fonte?: number;
+  /*
+   * Só a letra cresce (até este tanto, em pt) enquanto couber em
+   * uma folha. Alinhamento, margens e espaços ficam como estão -
+   * diferente de "espalhar", que também muda o desenho da folha.
+   */
+  fonteMaxima?: number;
   entrelinha?: number;
   variante?: string;
   /* Abre um espaço no meio da folha para a marca d'água. */
@@ -44,6 +50,8 @@ const documentos: Record<string, Documento> = {
     voltar: (id) => `/vendas/${id}`,
     voltarRotulo: "Voltar para a venda",
     conferirCrlv: "venda",
+    /* 15/12/2026: a loja achou a letra pequena (era fixa em 10). */
+    fonteMaxima: 12,
   },
 
   "contrato-compra": {
@@ -139,6 +147,7 @@ export default async function DocumentoPage({
       voltarRotulo={documento.voltarRotulo}
       espalhar={!!documento.espalhar}
       fonte={documento.fonte}
+      fonteMaxima={documento.fonteMaxima}
       entrelinha={documento.entrelinha}
       variante={documento.variante}
       marcaNoMeio={!!documento.marcaNoMeio}

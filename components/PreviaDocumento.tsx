@@ -217,6 +217,7 @@ export default function PreviaDocumento({
   voltarRotulo = "Voltar",
   espalhar = false,
   fonte,
+  fonteMaxima,
   entrelinha,
   variante,
   marcaNoMeio = false,
@@ -238,6 +239,8 @@ export default function PreviaDocumento({
   espalhar?: boolean;
   /* Maior corpo aceito, em pt. Encolhe se nao couber. */
   fonte?: number;
+  /* Só aumenta a letra até este corpo (pt), sem mudar o desenho. */
+  fonteMaxima?: number;
   /*
    * Espaco entre as linhas do corpo.
    *
@@ -470,6 +473,36 @@ export default function PreviaDocumento({
   }, [html, espalhar, fonte, entrelinha, medida, versao, marcaNoMeio]);
 
   /*
+   * Letra maior sem mexer no desenho (contrato de venda).
+   *
+   * Desce do corpo máximo até caber em uma folha. O piso é 10pt,
+   * o tamanho que o contrato sempre teve: venda com muito texto
+   * fica, no pior caso, igual a antes.
+   *
+   * Mede sempre na largura do papel: no celular a folha aparece
+   * estreita e mediria mais alta do que sai na impressora.
+   */
+  useEffect(() => {
+    const folha = folhaRef.current;
+
+    if (!fonteMaxima || !html || !folha) return;
+
+    const alturaDaFolha = (29.7 * 96) / 2.54;
+
+    folha.style.setProperty("width", "21cm");
+    folha.style.setProperty("max-width", "none");
+
+    for (let tamanho = fonteMaxima; tamanho >= 10; tamanho -= 0.25) {
+      folha.style.setProperty("--corpo-fonte", `${tamanho}pt`);
+
+      if (folha.offsetHeight <= alturaDaFolha + 1) break;
+    }
+
+    folha.style.removeProperty("width");
+    folha.style.removeProperty("max-width");
+  }, [html, fonteMaxima, medida, versao]);
+
+  /*
    * A lista cabe numa folha só, apertando a linha.
    *
    * O estoque cresce, e com ele a tabela: cada moto é uma
@@ -536,6 +569,20 @@ export default function PreviaDocumento({
 
         .documento-word .data-documento {
           margin-top: auto !important;
+        }
+
+        /*
+         * Só a letra cresce. A distância entre as linhas (15pt) e
+         * entre os parágrafos (5.5pt) fica fixa no que já era com
+         * a letra 10 - se crescesse junto, não sobraria altura.
+         */
+        .documento-letra-maior .documento-word {
+          font-size: var(--corpo-fonte, 10pt) !important;
+          line-height: 15pt !important;
+        }
+
+        .documento-letra-maior .corpo-documento p {
+          margin-bottom: 5.5pt !important;
         }
 
         .documento-espalhado .documento-word {
@@ -1326,7 +1373,7 @@ export default function PreviaDocumento({
           ref={folhaRef}
           className={`folha-documento mx-auto min-h-[29.7cm] w-[21cm] max-w-full bg-white px-[2cm] py-[1.5cm] text-black shadow-2xl${
             espalhar ? " documento-espalhado" : ""
-          }${variante ? ` documento-${variante}` : ""}${
+          }${fonteMaxima ? " documento-letra-maior" : ""}${variante ? ` documento-${variante}` : ""}${
             editando ? " editando-documento" : ""
           }`}
         >
