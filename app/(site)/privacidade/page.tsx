@@ -20,6 +20,7 @@ import EscolhaCookies from "@/components/site/EscolhaCookies";
 export const metadata: Metadata = {
   title: "Política de privacidade",
   description: `Como a ${LOJA.nome.toUpperCase()} trata os dados de quem usa o site.`,
+  alternates: { canonical: "/privacidade" },
 };
 
 const ATUALIZADA = "21 de setembro de 2026";

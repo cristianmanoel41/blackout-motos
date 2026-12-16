@@ -14,6 +14,7 @@ import { ENDERECO_COMPLETO, LOJA } from "@/lib/dados/loja";
 export const metadata: Metadata = {
   title: "Termos de uso",
   description: `Regras de uso do site da ${LOJA.nome.toUpperCase()}.`,
+  alternates: { canonical: "/termos" },
 };
 
 const ATUALIZADA = "21 de setembro de 2026";

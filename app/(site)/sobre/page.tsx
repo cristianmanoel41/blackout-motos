@@ -43,6 +43,7 @@ import {
 export const metadata: Metadata = {
   title: "Sobre nós",
   description: `Conheça a ${LOJA.nome.toUpperCase()}, loja de motos seminovas em ${LOJA.cidade}. Perícia cautelar aprovada, revisão, garantia de 3 meses e documentação resolvida pela loja.`,
+  alternates: { canonical: "/sobre" },
 };
 
 /* O caminho que toda moto percorre antes de ser anunciada. */

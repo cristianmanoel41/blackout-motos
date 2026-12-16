@@ -25,6 +25,8 @@ export default function robots(): MetadataRoute.Robots {
       disallow: [
         "/admin/",
         "/dashboard",
+        "/acessos",
+        "/destaques",
         "/vendas",
         "/caixa",
         "/relatorios",

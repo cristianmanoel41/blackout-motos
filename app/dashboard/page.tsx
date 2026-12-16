@@ -11,7 +11,6 @@ import {
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { comecar } from '@/lib/supabase/comecar'
-import AcessosDoSite from './AcessosDoSite'
 import AcessoRapido from './AcessoRapido'
 import Aniversariantes from './Aniversariantes'
 import Licenciamento from './Licenciamento'
@@ -20,7 +19,6 @@ import Pendencias from './Pendencias'
 import SeletorDePeriodo from './SeletorDePeriodo'
 import { periodoDoPainel } from './dados'
 import LucroPorMes, { LucroPorMesCarregando } from './LucroPorMes'
-import DestaquesDoSite from './DestaquesDoSite'
 import styles from './dashboard.module.css'
 
 
@@ -386,16 +384,9 @@ export default async function DashboardPage({
         </div>
       </div>
 
-      {/*
-        * As tres motos da capa do site.
-        *
-        * Fica perto dos acessos de proposito: as duas coisas
-        * respondem a mesma pergunta - o que o cliente esta
-        * vendo, e o que a loja decidiu mostrar.
-        */}
-      <DestaquesDoSite />
-
-      <AcessosDoSite />
+      {/* Os acessos e as motos da capa saíram daqui em 16/12/2026,
+          a pedido da loja: cada um tem tela própria no menu, no
+          grupo Site (/acessos e /destaques). */}
 
       {/*
         * O painel de anuncios do Meta saiu daqui em 01/10/2026.

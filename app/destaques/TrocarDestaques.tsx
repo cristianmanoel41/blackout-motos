@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Search, Star, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -32,8 +32,9 @@ export type FotoDaMoto = {
   principal: boolean;
 };
 
-/* A capa do site mostra três. É o limite de lá, não daqui. */
-const LIMITE = 3;
+/* A capa do site mostra quatro (app/(site)/page.tsx). É o limite
+   de lá, não daqui. */
+const LIMITE = 4;
 
 function emReais(valor: number) {
   if (!Number.isFinite(valor) || valor <= 0) return "Sem preço";
@@ -47,10 +48,10 @@ function emReais(valor: number) {
 
 export default function TrocarDestaques({
   motos: iniciais,
-  galerias = {},
+  galerias,
 }: {
   motos: MotoDaCapa[];
-  galerias?: Record<string, FotoDaMoto[]>;
+  galerias: Record<string, FotoDaMoto[]>;
 }) {
   const router = useRouter();
   const supabase = createClient();
@@ -70,9 +71,12 @@ export default function TrocarDestaques({
    * pôr a moto na capa é exatamente quem quer escolher a
    * foto dela agora.
    */
-  useEffect(() => {
+  const [galeriasVindas, setGaleriasVindas] = useState(galerias);
+
+  if (galerias !== galeriasVindas) {
+    setGaleriasVindas(galerias);
     setFotos(galerias);
-  }, [galerias]);
+  }
 
   async function alternar(moto: MotoDaCapa, novo: boolean) {
     setErro("");
@@ -206,7 +210,7 @@ export default function TrocarDestaques({
         </p>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {naCapa.map((moto) => {
           const galeria = fotos[moto.id] || [];
 
@@ -220,10 +224,10 @@ export default function TrocarDestaques({
                 <img
                   src={moto.capa}
                   alt=""
-                  className="h-28 w-full object-cover"
+                  className="h-44 w-full object-cover"
                 />
               ) : (
-                <div className="flex h-28 items-center justify-center text-[11px] font-bold text-white/30">
+                <div className="flex h-44 items-center justify-center text-[11px] font-bold text-white/30">
                   sem foto
                 </div>
               )}
@@ -323,7 +327,7 @@ export default function TrocarDestaques({
       {/*
         * A busca só aparece com vaga.
         *
-        * Com as três cheias, marcar uma quarta não faria nada -
+        * Com as quatro cheias, marcar uma quinta não faria nada -
         * ela ficaria marcada e fora da capa, e a pessoa ficaria
         * procurando o erro.
         */}

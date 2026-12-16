@@ -1,4 +1,5 @@
 import {
+  BarChart3,
   BellRing,
   FileBarChart,
   Film,
@@ -12,6 +13,7 @@ import {
   Settings,
   ShoppingCart,
   Sparkles,
+  Star,
   Users,
   Wallet,
   Warehouse,
@@ -56,6 +58,13 @@ export const GRUPOS_DO_MENU: { titulo: string; itens: ItemDoMenu[] }[] = [
       { label: 'Gastos das motos', href: '/gastos', icon: Wrench, busca: 'oficina peças' },
       { label: 'Despesas da loja', href: '/despesas', icon: Receipt, busca: 'contas aluguel' },
       { label: 'Relatórios', href: '/relatorios', icon: FileBarChart, busca: 'lucro mensal' },
+    ],
+  },
+  {
+    titulo: 'Site',
+    itens: [
+      { label: 'Motos em destaque', href: '/destaques', icon: Star, busca: 'capa vitrine pagina inicial foto' },
+      { label: 'Acessos do site', href: '/acessos', icon: BarChart3, busca: 'metricas visitas google simulacoes pesquisas' },
     ],
   },
   {

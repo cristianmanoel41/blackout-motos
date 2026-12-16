@@ -1,6 +1,4 @@
-import { Star } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import Dobravel from "@/components/Dobravel";
 import TrocarDestaques, {
   type MotoDaCapa,
   type FotoDaMoto,
@@ -9,14 +7,13 @@ import TrocarDestaques, {
 /*
  * AS MOTOS DA CAPA DO SITE
  *
- * A capa mostra tres motos. Ate 02/10/2026 eram sempre as tres
+ * A capa mostra ate quatro motos. Ate 02/10/2026 eram sempre as tres
  * mais novas, sem escolha; depois passou a obedecer o campo
  * na_capa, mas o unico jeito de mexer era abrir a ficha de cada
  * moto e achar o botao la dentro.
  *
  * Trocar a vitrine e coisa de fazer toda semana. Entao mora
- * aqui: as tres atuais com foto, e a busca para por outra no
- * lugar - sem sair do painel.
+ * aqui: as atuais com foto, e a busca para por outra no lugar.
  *
  * E QUAL FOTO SOBE
  *
@@ -24,11 +21,11 @@ import TrocarDestaques, {
  * capa mostra e a marcada como principal, e marcar outra exigia
  * abrir a ficha da moto e descer ate a galeria. Quem troca a
  * vitrine quer as duas decisoes no mesmo lugar - qual moto, e
- * com qual foto. Entao as fotos das tres escolhidas vem junto.
+ * com qual foto. Entao as fotos das escolhidas vem junto.
  *
- * So das tres: as outras vinte nao tem foto nenhuma mostrada
+ * So das escolhidas: as outras vinte nao tem foto nenhuma mostrada
  * aqui, e carregar a galeria inteira do patio para desenhar
- * tres cartoes seria pagar caro por nada.
+ * quatro cartoes seria pagar caro por nada.
  *
  * A leitura e feita no servidor, como o resto do painel: a
  * regra do projeto nao deixa buscar dado dentro de efeito, e
@@ -115,15 +112,5 @@ export default async function DestaquesDoSite() {
     });
   }
 
-  return (
-    <Dobravel
-      titulo="Motos na capa do site"
-      subtitulo="As três que aparecem na página inicial"
-      nome="destaques-do-site"
-      padrao
-      icone={<Star size={17} />}
-    >
-      <TrocarDestaques motos={motos} galerias={galerias} />
-    </Dobravel>
-  );
+  return <TrocarDestaques motos={motos} galerias={galerias} />;
 }

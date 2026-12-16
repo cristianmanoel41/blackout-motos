@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Sparkles } from "lucide-react";
 import { estoqueDoSite } from "@/lib/dados/estoque-site";
 import {
@@ -52,6 +53,13 @@ import VisiteALoja from "@/components/v2/VisiteALoja";
  */
 
 export const dynamic = "force-dynamic";
+
+/* Título e descrição vêm da moldura (layout.tsx). Aqui só o
+   endereço oficial, para link de anúncio com ?utm ou ?fbclid
+   não contar como outra página no Google. */
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 export default async function HomePage() {
   const { motos, fotos, slugs } = await estoqueDoSite();

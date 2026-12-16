@@ -132,6 +132,8 @@ const PAGINAS_DO_SISTEMA = [
   '/olx',
   '/interessados',
   '/motos-oferecidas',
+  '/acessos',
+  '/destaques',
   '/diagnostico',
   '/login',
 ]

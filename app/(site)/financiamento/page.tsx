@@ -42,6 +42,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Financiamento de motos",
   description: `Financie sua moto na ${LOJA.nome.toUpperCase()} em ${LOJA.cidade}. Aprovação com os principais bancos, entrada facilitada e sua moto usada na troca.`,
+  alternates: { canonical: "/financiamento" },
 };
 
 /* As três coisas que a pessoa precisa saber antes de simular,

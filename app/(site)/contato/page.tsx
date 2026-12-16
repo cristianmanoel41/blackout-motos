@@ -24,6 +24,7 @@ import {
 export const metadata: Metadata = {
   title: "Contato",
   description: `Fale com a ${LOJA.nome.toUpperCase()}: WhatsApp ${LOJA.whatsappExibicao}, ${LOJA.endereco}, ${LOJA.cidade}/${LOJA.estado}.`,
+  alternates: { canonical: "/contato" },
 };
 
 export default function ContatoPage() {

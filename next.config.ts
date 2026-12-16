@@ -105,6 +105,8 @@ const nextConfig: NextConfig = {
     return [
       { source: "/novo", destination: "/", permanent: false },
       { source: "/v2", destination: "/", permanent: false },
+      /* Os acessos sairam da dashboard em 16/12/2026. */
+      { source: "/dashboard/acessos", destination: "/acessos", permanent: false },
     ];
   },
 
