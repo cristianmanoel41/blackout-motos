@@ -492,11 +492,34 @@ export default function PreviaDocumento({
     folha.style.setProperty("width", "21cm");
     folha.style.setProperty("max-width", "none");
 
-    for (let tamanho = fonteMaxima; tamanho >= 10; tamanho -= 0.25) {
-      folha.style.setProperty("--corpo-fonte", `${tamanho}pt`);
+    /*
+     * O espaço do carimbo, embaixo da linha de assinatura, é
+     * reservado ANTES de escolher a letra (16/12/2026: a letra
+     * maior tinha tomado o lugar dele). Para caber, aperta
+     * primeiro a entrelinha, depois a letra, depois a distância
+     * entre parágrafos e, só em último caso, o próprio espaço.
+     */
+    const ajustar = () => {
+      for (const carimbo of [18, 12, 6, 0]) {
+        folha.style.setProperty("--espaco-carimbo", `${carimbo}mm`);
 
-      if (folha.offsetHeight <= alturaDaFolha + 1) break;
-    }
+        for (const paragrafo of [5.5, 3.5]) {
+          folha.style.setProperty("--corpo-paragrafo", `${paragrafo}pt`);
+
+          for (let letra = fonteMaxima; letra >= 10; letra -= 0.25) {
+            folha.style.setProperty("--corpo-fonte", `${letra}pt`);
+
+            for (let linha = 15; linha >= letra * 1.22; linha -= 0.25) {
+              folha.style.setProperty("--corpo-linha", `${linha}pt`);
+
+              if (folha.offsetHeight <= alturaDaFolha + 1) return;
+            }
+          }
+        }
+      }
+    };
+
+    ajustar();
 
     folha.style.removeProperty("width");
     folha.style.removeProperty("max-width");
@@ -572,17 +595,30 @@ export default function PreviaDocumento({
         }
 
         /*
-         * Só a letra cresce. A distância entre as linhas (15pt) e
-         * entre os parágrafos (5.5pt) fica fixa no que já era com
-         * a letra 10 - se crescesse junto, não sobraria altura.
+         * Só a letra cresce. A distância entre as linhas (15pt, ou
+         * menos se faltar altura) e entre os parágrafos (5.5pt)
+         * não cresce junto - senão não sobraria folha.
          */
         .documento-letra-maior .documento-word {
           font-size: var(--corpo-fonte, 10pt) !important;
-          line-height: 15pt !important;
+          line-height: var(--corpo-linha, 15pt) !important;
         }
 
         .documento-letra-maior .corpo-documento p {
-          margin-bottom: 5.5pt !important;
+          margin-bottom: var(--corpo-paragrafo, 5.5pt) !important;
+        }
+
+        /*
+         * O carimbo da loja vai embaixo da linha de assinatura.
+         * A data encosta no texto e toda a sobra da folha desce
+         * para lá, com o mínimo de --espaco-carimbo garantido.
+         */
+        .documento-letra-maior .documento-word .data-documento {
+          margin-top: 5mm !important;
+        }
+
+        .documento-letra-maior .documento-word .assinaturas-documento {
+          margin-bottom: var(--espaco-carimbo, 18mm) !important;
         }
 
         .documento-espalhado .documento-word {
