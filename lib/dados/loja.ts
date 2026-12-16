@@ -11,6 +11,9 @@ export const LOJA = {
   endereco: "Avenida Andrômeda, 3521",
   bairro: "Bosque dos Eucaliptos",
   cidade: "São José dos Campos",
+  /* Como a cidade é digitada no Google: "loja de moto sjc" é a
+     busca mais comum sem o nome da loja (Search Console, 12/2026). */
+  cidadeCurta: "SJC",
   estado: "SP",
   cep: "12233-000",
   telefone: "(12) 3917-3777",

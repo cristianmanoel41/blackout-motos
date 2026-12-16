@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LOJA } from "@/lib/dados/loja";
 import type { MotoSite } from "@/lib/dados/moto-site";
 import {
   NOMES_DOS_GRUPOS,
@@ -21,6 +22,7 @@ export default function AtalhosDeBusca({
   atual,
   compacto = false,
   modelosDa,
+  naCapa = false,
 }: {
   motos: MotoSite[];
   atual?: string;
@@ -36,6 +38,12 @@ export default function AtalhosDeBusca({
    * abaixo em vez de empurradas por um quadro grande.
    */
   compacto?: boolean;
+  /*
+   * O quadro da página inicial: com título e também os modelos.
+   * É por ele que o Google chega às páginas de marca e modelo a
+   * partir da capa, que é a página que ele mais visita.
+   */
+  naCapa?: boolean;
 }) {
   const itens = paginasComMoto(motos);
 
@@ -90,25 +98,47 @@ export default function AtalhosDeBusca({
     );
   }
 
+  const grupos: PaginaDeBusca["grupo"][] = naCapa
+    ? [...ORDEM, "modelo"]
+    : ORDEM;
+
   return (
     <nav
-      aria-label="Procure por marca, tipo, cilindrada ou preço"
-      className="mx-auto max-w-[1400px] px-4 pb-12 sm:px-6"
+      aria-label="Procure por marca, modelo, tipo, cilindrada ou preço"
+      className={`mx-auto max-w-[1400px] px-4 sm:px-6 ${
+        naCapa ? "py-10 sm:py-14" : "pb-12"
+      }`}
     >
       <div className="vidro p-5 sm:p-7">
         <p className="rotulo">Procure do seu jeito</p>
 
+        {naCapa && (
+          <>
+            <h2 className="titulo mt-3 text-[clamp(1.6rem,3.6vw,2.2rem)] claro">
+              Motos à venda em{" "}
+              <span className="ouro">{LOJA.cidadeCurta}</span>
+            </h2>
+            <p className="mt-2 max-w-2xl text-sm suave sm:text-base">
+              O que temos hoje no pátio, em {LOJA.cidade}, separado por
+              marca, modelo e preço.
+            </p>
+          </>
+        )}
+
         <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {ORDEM.map((grupo) => {
+          {grupos.map((grupo) => {
             const doGrupo = itens.filter((item) => item.pagina.grupo === grupo);
 
             if (doGrupo.length === 0) return null;
 
             return (
-              <div key={grupo}>
-                <h2 className="text-[12px] font-bold uppercase tracking-wider suave">
+              <div
+                key={grupo}
+                className={grupo === "modelo" ? "sm:col-span-2 lg:col-span-4" : ""}
+              >
+                <h3 className="text-[12px] font-bold uppercase tracking-wider suave">
                   {NOMES_DOS_GRUPOS[grupo]}
-                </h2>
+                </h3>
 
                 <ul className="mt-2 flex flex-wrap gap-2">
                   {doGrupo.map(({ pagina, total }) => (

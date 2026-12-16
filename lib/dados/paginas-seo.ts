@@ -53,7 +53,6 @@ function paraSlug(texto: string) {
 }
 
 const CIDADE = LOJA.cidade;
-const UF = LOJA.estado;
 
 /* As marcas que a loja tem hoje. */
 function paginasDeMarca(motos: MotoSite[]): PaginaDeBusca[] {
@@ -71,7 +70,7 @@ function paginasDeMarca(motos: MotoSite[]): PaginaDeBusca[] {
     grupo: "marca" as const,
     titulo: `Motos ${nome} seminovas em ${CIDADE}`,
     h1: `${nome} seminovas`,
-    descricao: `Motos ${nome} usadas e seminovas à venda em ${CIDADE}/${UF}, com fotos reais, preço, ano e km. Financiamento e sua moto na troca na ${LOJA.nome}.`,
+    descricao: `Motos ${nome} usadas e seminovas à venda em ${CIDADE} (${LOJA.cidadeCurta}), com fotos reais, preço, ano e km. Financiamento e sua moto na troca na ${LOJA.nome}.`,
     texto: `Todas as ${nome} disponíveis hoje no nosso pátio em ${CIDADE}. Cada moto tem fotos reais, ficha com ano e quilometragem, e você simula a parcela direto na página.`,
     marca: slug,
     combina: (moto: MotoSite) => paraSlug(moto.marca || "") === slug,
@@ -202,7 +201,7 @@ function paginaDeModelo(modelo: ModeloDaMoto): PaginaDeBusca {
     marca: modelo.marca,
     titulo: `${nome} usada e seminova em ${CIDADE}`,
     h1: `${nome} seminovas`,
-    descricao: `${nome} usada à venda em ${CIDADE}/${UF}: fotos reais, preço, ano e km de cada uma. Financiamento e sua moto na troca na ${LOJA.nome}.`,
+    descricao: `${nome} usada à venda em ${CIDADE} (${LOJA.cidadeCurta}): fotos reais, preço, ano e km de cada uma. Financiamento e sua moto na troca na ${LOJA.nome}.`,
     texto: `Todas as ${nome} disponíveis hoje no nosso pátio em ${CIDADE}, de anos e versões diferentes. Compare preço, ano e quilometragem e simule a parcela na página de cada uma.`,
     combina: (moto: MotoSite) => modeloDaMoto(moto)?.slug === modelo.slug,
   };
@@ -246,7 +245,7 @@ const PAGINAS_DE_CILINDRADA: PaginaDeBusca[] = CILINDRADAS.map((cc) => ({
   grupo: "cilindrada" as const,
   titulo: `Motos ${cc} cc seminovas em ${CIDADE}`,
   h1: `Motos ${cc} cc seminovas`,
-  descricao: `Motos ${cc} cilindradas usadas à venda em ${CIDADE}/${UF}: fotos reais, preço, ano e km. Financiamento facilitado e troca na ${LOJA.nome}.`,
+  descricao: `Motos ${cc} cilindradas usadas à venda em ${CIDADE} (${LOJA.cidadeCurta}): fotos reais, preço, ano e km. Financiamento facilitado e troca na ${LOJA.nome}.`,
   texto: `As motos de ${cc} cc disponíveis hoje na ${LOJA.nome}, em ${CIDADE}. Fotos do nosso pátio, ficha completa e simulação de parcela em cada uma.`,
   combina: (moto: MotoSite) => cilindradaDaMoto(moto) === cc,
 }));
@@ -261,7 +260,7 @@ const PAGINAS_DE_PRECO: PaginaDeBusca[] = FAIXAS_DE_PRECO.map((faixa) => {
     grupo: "preco" as const,
     titulo: `Motos usadas ${frase} em ${CIDADE}`,
     h1: `Motos seminovas ${frase}`,
-    descricao: `Motos usadas ${frase} à venda em ${CIDADE}/${UF}. Fotos reais, preço à vista, financiamento e sua moto na troca na ${LOJA.nome}.`,
+    descricao: `Motos usadas ${frase} à venda em ${CIDADE} (${LOJA.cidadeCurta}). Fotos reais, preço à vista, financiamento e sua moto na troca na ${LOJA.nome}.`,
     texto: `As motos do nosso estoque ${frase}, com preço à vista na ficha. Quer parcelar? Simule direto na página de cada moto.`,
     combina: (moto: MotoSite) => cabeNaFaixa(moto, faixa.chave),
   };
@@ -286,7 +285,7 @@ const PAGINAS_DE_TIPO: PaginaDeBusca[] = CATEGORIAS.filter(
     grupo: "tipo" as const,
     titulo: `Motos ${nome} seminovas em ${CIDADE}`,
     h1: `Motos ${nome} seminovas`,
-    descricao: `Motos ${nome} usadas à venda em ${CIDADE}/${UF}: fotos reais, preço, ano e km. Financiamento e troca na ${LOJA.nome}.`,
+    descricao: `Motos ${nome} usadas à venda em ${CIDADE} (${LOJA.cidadeCurta}): fotos reais, preço, ano e km. Financiamento e troca na ${LOJA.nome}.`,
     texto: `Motos ${nome} ${TEXTO_DO_TIPO[chave]}. Estas são as disponíveis hoje no nosso pátio em ${CIDADE}.`,
     combina: (moto: MotoSite) => categoriaDaMoto(moto) === chave,
   };

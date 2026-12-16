@@ -23,8 +23,8 @@ import { modelosDoEstoque } from "@/lib/dados/moto-site";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: `Motos seminovas à venda em ${LOJA.cidade}`,
-  description: `Estoque de motos seminovas em ${LOJA.cidade}/${LOJA.estado}: fotos reais, preço, ano e km de cada moto. Financiamento e sua moto na troca na ${LOJA.nome.toUpperCase()}.`,
+  title: `Motos à venda em ${LOJA.cidade}, ${LOJA.cidadeCurta}`,
+  description: `Motos usadas e seminovas à venda em ${LOJA.cidade} (${LOJA.cidadeCurta}): fotos reais, preço, ano e km de cada moto. Financiamento e sua moto na troca na ${LOJA.nome.toUpperCase()}.`,
   alternates: { canonical: "/estoque" },
 };
 
@@ -69,7 +69,7 @@ export default async function EstoquePage({
             <p className="mt-3 max-w-xl text-sm suave">
               {falhou
                 ? "Deu problema para carregar a lista. Recarregue em instantes — as motos continuam no pátio."
-                : `Fotos reais do nosso pátio em ${LOJA.cidade}. Toque na moto para ver a galeria completa, a ficha e simular a parcela.`}
+                : `Motos usadas e seminovas em ${LOJA.cidade} (${LOJA.cidadeCurta}), com fotos reais do nosso pátio. Toque na moto para ver a galeria completa, a ficha e simular a parcela.`}
             </p>
           </div>
 

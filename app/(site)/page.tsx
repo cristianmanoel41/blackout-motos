@@ -17,6 +17,7 @@ import SimuladorDePagamento from "@/components/site/SimuladorDePagamento";
 import Diferenciais from "@/components/v2/Diferenciais";
 import CompramosSuaMoto from "@/components/v2/CompramosSuaMoto";
 import AvisarNovidades from "@/components/site/AvisarNovidades";
+import AtalhosDeBusca from "@/components/v2/AtalhosDeBusca";
 import Avaliacoes from "@/components/v2/Avaliacoes";
 import VisiteALoja from "@/components/v2/VisiteALoja";
 
@@ -143,6 +144,10 @@ export default async function HomePage() {
       <Diferenciais />
 
       <CompramosSuaMoto />
+
+      {/* Liga a capa às páginas de marca, modelo e preço (16/12/2026):
+          sem link daqui, o Google demorava a achá-las. */}
+      <AtalhosDeBusca motos={motos} naCapa />
 
       <Avaliacoes />
 

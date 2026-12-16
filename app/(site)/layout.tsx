@@ -55,7 +55,7 @@ export const metadata: Metadata = {
       "https://blackoutmotos.com.br"
   ),
   title: {
-    default: `${LOJA.nome.toUpperCase()} | Motos Seminovas em ${LOJA.cidade}`,
+    default: `${LOJA.nome.toUpperCase()} | Loja de Motos em ${LOJA.cidade}, ${LOJA.cidadeCurta}`,
     template: `%s | ${LOJA.nome.toUpperCase()}`,
   },
 
@@ -76,7 +76,7 @@ export const metadata: Metadata = {
         "y375blqoxqyb5qrls92mo7ssk6m187",
     },
   },
-  description: `Motos selecionadas, financiamento e troca em ${LOJA.cidade}. Confira o estoque da ${LOJA.nome.toUpperCase()}.`,
+  description: `Loja de motos usadas e seminovas em ${LOJA.cidade} (${LOJA.cidadeCurta}): fotos reais, preço na tela, financiamento e sua moto na troca. Veja o estoque de hoje.`,
   keywords: [
     "motos seminovas",
     "moto usada",
@@ -88,7 +88,7 @@ export const metadata: Metadata = {
     siteName: LOJA.nome,
     locale: "pt_BR",
     type: "website",
-    title: `${LOJA.nome.toUpperCase()} | Motos Seminovas em ${LOJA.cidade}`,
+    title: `${LOJA.nome.toUpperCase()} | Loja de Motos em ${LOJA.cidade}, ${LOJA.cidadeCurta}`,
     description: ENDERECO_COMPLETO,
     images: ["/logo-blackout-site.png"],
   },
