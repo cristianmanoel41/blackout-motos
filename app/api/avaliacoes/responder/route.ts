@@ -1,5 +1,6 @@
 import { recusarSemLogin } from "@/lib/supabase/exigir-login";
 import {
+  emoldurar,
   instrucoes,
   primeiroNome,
   respostaPronta,
@@ -56,7 +57,8 @@ async function daIA(pedido: PedidoDeResposta): Promise<string | null> {
     const corpo = await resposta.json();
     const conteudo = JSON.parse(corpo?.choices?.[0]?.message?.content || "{}");
 
-    return String(conteudo?.resposta || "").trim().slice(0, 1500) || null;
+    const miolo = String(conteudo?.resposta || "").trim().slice(0, 1400);
+    return miolo ? emoldurar(pedido.nome, miolo) : null;
   } catch (erro) {
     console.error("[avaliações] OpenAI falhou:", (erro as Error)?.message);
     return null;
