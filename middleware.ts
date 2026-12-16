@@ -134,6 +134,7 @@ const PAGINAS_DO_SISTEMA = [
   '/motos-oferecidas',
   '/acessos',
   '/destaques',
+  '/avaliacoes',
   '/diagnostico',
   '/login',
 ]

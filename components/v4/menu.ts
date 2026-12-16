@@ -7,6 +7,7 @@ import {
   History,
   LayoutDashboard,
   Megaphone,
+  MessageSquareQuote,
   NotebookPen,
   PlusCircle,
   Receipt,
@@ -64,6 +65,7 @@ export const GRUPOS_DO_MENU: { titulo: string; itens: ItemDoMenu[] }[] = [
     titulo: 'Site',
     itens: [
       { label: 'Motos em destaque', href: '/destaques', icon: Star, busca: 'capa vitrine pagina inicial foto' },
+      { label: 'Avaliações', href: '/avaliacoes', icon: MessageSquareQuote, busca: 'google responder estrelas comentario maps' },
       { label: 'Acessos do site', href: '/acessos', icon: BarChart3, busca: 'metricas visitas google simulacoes pesquisas' },
     ],
   },
