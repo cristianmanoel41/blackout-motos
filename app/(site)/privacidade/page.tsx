@@ -23,7 +23,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/privacidade" },
 };
 
-const ATUALIZADA = "21 de setembro de 2026";
+const ATUALIZADA = "18 de dezembro de 2026";
 
 function Bloco({
   titulo,
@@ -111,33 +111,13 @@ export default function PrivacidadePage() {
         </p>
       </Bloco>
 
-      <Bloco titulo="O que o site conta sozinho">
+      <Bloco titulo="Contagem de visitas">
         <p>
-          Medimos quantas pessoas visitam o site e quais
-          páginas são abertas, pela ferramenta de análise da
-          Vercel, que hospeda o site. Essa contagem é{" "}
-          <strong>anônima e agregada</strong>: ela{" "}
-          <strong>não usa cookies</strong>, não cria perfil de
-          ninguém e não segue você por outros sites. Serve
-          para sabermos se as motos estão sendo vistas.
-        </p>
-
-        <p>
-          Guardamos também, no nosso próprio sistema,{" "}
-          <strong>qual moto foi aberta</strong>, se alguém
-          clicou para chamar no WhatsApp, de qual site a
-          pessoa veio (Instagram, Google, OLX) e a hora. É o
-          que nos diz qual moto precisa de foto melhor ou de
-          preço menor.
-        </p>
-
-        <p>
-          Essa contagem também{" "}
-          <strong>não usa cookies</strong> e{" "}
-          <strong>não guarda quem você é</strong>: nada fica
-          salvo no seu aparelho, não gravamos seu IP e não há
-          como ligar uma visita à outra nem a uma pessoa. São
-          números de páginas, não de gente.
+          Contamos, de forma anônima, as visitas ao site, as
+          motos abertas, os cliques no WhatsApp e de qual site a
+          pessoa veio. Essa contagem{" "}
+          <strong>não usa cookies</strong>, não grava seu IP no
+          nosso sistema e <strong>não identifica você</strong>.
         </p>
       </Bloco>
 
