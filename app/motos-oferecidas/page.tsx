@@ -7,6 +7,8 @@ import { formatarMoeda } from "@/lib/formatadores/moeda";
 import CampoMoeda from "@/components/CampoMoeda";
 import { LOJA } from "@/lib/dados/loja";
 import {
+  Archive,
+  ArchiveRestore,
   ChevronDown,
   HandCoins,
   MessageCircle,
@@ -26,7 +28,11 @@ import {
  * anotação livre. Nada disso mexe em caixa, estoque ou vendas:
  * comprar a moto continua sendo em "Comprar moto".
  *
- * O banco está em supabase/migrations/0042_motos_oferecidas.sql.
+ * A que não interessa no momento vai para "Arquivadas": sai da
+ * lista sem ser apagada e volta quando a loja quiser.
+ *
+ * O banco está em supabase/migrations/0042_motos_oferecidas.sql;
+ * o arquivo, na 0050.
  */
 
 const supabase = createClient();
@@ -60,6 +66,8 @@ type Ficha = {
   valor_proposta: number | null;
   anotacao: string | null;
   criado_em: string;
+  /* Sem a migração 0050 não vem. Com data = arquivada. */
+  arquivada_em?: string | null;
 };
 
 const SITUACOES: { valor: Situacao; nome: string; cor: string }[] = [
@@ -89,7 +97,7 @@ const anos = (f: Ficha) =>
 const kmEscrito = (km: number | null) =>
   km == null ? "" : `${new Intl.NumberFormat("pt-BR").format(km)} km`;
 
-type Filtro = "abertas" | "todas" | Situacao;
+type Filtro = "abertas" | "todas" | "arquivadas" | Situacao;
 
 export default function MotosOferecidasPage() {
   const [lista, setLista] = useState<Ficha[]>([]);
@@ -135,7 +143,11 @@ export default function MotosOferecidasPage() {
       .eq("id", ficha.id);
 
     if (error) {
-      setErro(`Não foi possível salvar: ${error.message}`);
+      setErro(
+        error.message.includes("arquivada_em")
+          ? "Para arquivar, falta rodar o arquivo supabase/migrations/0050_arquivar_motos_oferecidas.sql no SQL Editor do Supabase."
+          : `Não foi possível salvar: ${error.message}`,
+      );
       await carregar();
     }
   }
@@ -174,14 +186,25 @@ export default function MotosOferecidasPage() {
 
   const contagem = useMemo(() => {
     const c: Record<string, number> = {};
-    for (const f of lista) c[f.situacao] = (c[f.situacao] || 0) + 1;
+    for (const f of lista) {
+      if (!f.arquivada_em) c[f.situacao] = (c[f.situacao] || 0) + 1;
+    }
     return c;
   }, [lista]);
 
-  const abertas = lista.filter((f) => f.situacao !== "comprada" && f.situacao !== "nao_fechou");
+  /* Arquivada só aparece em "Arquivadas" e em "Todas". */
+  const naLista = lista.filter((f) => !f.arquivada_em);
+  const arquivadas = lista.filter((f) => f.arquivada_em);
+  const abertas = naLista.filter((f) => f.situacao !== "comprada" && f.situacao !== "nao_fechou");
 
   const visiveis =
-    filtro === "todas" ? lista : filtro === "abertas" ? abertas : lista.filter((f) => f.situacao === filtro);
+    filtro === "todas"
+      ? lista
+      : filtro === "abertas"
+        ? abertas
+        : filtro === "arquivadas"
+          ? arquivadas
+          : naLista.filter((f) => f.situacao === filtro);
 
   const campoClass =
     "w-full rounded-lg border border-grafite-claro bg-preto px-3 py-2.5 text-sm text-white outline-none transition focus:border-dourado";
@@ -189,6 +212,7 @@ export default function MotosOferecidasPage() {
   const FILTROS: { valor: Filtro; nome: string; n: number }[] = [
     { valor: "abertas", nome: "Em aberto", n: abertas.length },
     ...SITUACOES.map((s) => ({ valor: s.valor as Filtro, nome: s.nome, n: contagem[s.valor] || 0 })),
+    { valor: "arquivadas", nome: "Arquivadas", n: arquivadas.length },
     { valor: "todas", nome: "Todas", n: lista.length },
   ];
 
@@ -237,7 +261,9 @@ export default function MotosOferecidasPage() {
           <p className="p-8 text-center text-texto-suave">
             {lista.length === 0
               ? "Nenhuma ficha chegou ainda. Elas vêm da página “Compramos sua moto” do site."
-              : "Nenhuma ficha nesta situação."}
+              : filtro === "arquivadas"
+                ? "Nenhuma ficha arquivada. Use o botão “Arquivar” na moto que não interessa no momento."
+                : "Nenhuma ficha nesta situação."}
           </p>
         ) : (
           <div className="divide-y divide-grafite-claro">
@@ -251,10 +277,16 @@ export default function MotosOferecidasPage() {
                     <button
                       type="button"
                       onClick={() => setAberta(expandida ? null : ficha.id)}
-                      className="min-w-0 flex-1 text-left"
+                      className="w-full min-w-0 text-left sm:w-auto sm:flex-1"
                     >
                       <p className="flex flex-wrap items-center gap-2 font-semibold text-white">
                         <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${s.cor}`}>{s.nome}</span>
+                        {ficha.arquivada_em && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-bold text-texto-suave">
+                            <Archive size={11} />
+                            Arquivada
+                          </span>
+                        )}
                         {nomeDaMoto(ficha)}
                         {anos(ficha) && <span className="font-normal text-texto-suave">{anos(ficha)}</span>}
                         <ChevronDown
@@ -288,6 +320,19 @@ export default function MotosOferecidasPage() {
                       >
                         <MessageCircle size={15} />
                         Chamar
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          salvar(ficha, {
+                            arquivada_em: ficha.arquivada_em ? null : new Date().toISOString(),
+                          })
+                        }
+                        className="inline-flex items-center gap-2 rounded-lg border border-grafite-claro px-3 py-2 text-sm font-bold text-texto-suave transition hover:border-dourado hover:text-white"
+                      >
+                        {ficha.arquivada_em ? <ArchiveRestore size={15} /> : <Archive size={15} />}
+                        {ficha.arquivada_em ? "Voltar para a lista" : "Arquivar"}
                       </button>
 
                       <button
