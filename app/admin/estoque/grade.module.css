@@ -127,9 +127,11 @@
   text-decoration: line-through;
 }
 
+/* Preço em dourado (pedido de 21/12/2026). !important porque o
+   tema antigo do painel pinta span com !important. */
 .preco {
-  color: #fff;
-  font-weight: 500;
+  color: var(--orca-ouro, #d9b56f) !important;
+  font-weight: 700;
 }
 
 /* Moto ainda sem vínculo com a FIPE (aviso também no topo do Estoque). */
