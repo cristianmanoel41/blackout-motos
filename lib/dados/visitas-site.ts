@@ -82,6 +82,33 @@ export type Dia = {
   whatsapp: number;
 };
 
+/*
+ * Uma semana do site, de segunda a domingo (pedido de
+ * 21/12/2026: "saber se a procura está aumentando semana a
+ * semana"). A semana atual ainda não acabou: vem `parcial`.
+ */
+export type Semana = {
+  inicio: string;
+  rotulo: string;
+  visitas: number;
+  whatsapp: number;
+  parcial: boolean;
+};
+
+/*
+ * O rumo das semanas: a última semana FECHADA contra a anterior,
+ * e as quatro últimas fechadas contra as quatro de antes - uma
+ * semana ruim sozinha não é tendência, quatro seguidas são.
+ */
+export type RumoSemanal = {
+  ultima: number;
+  anterior: number;
+  variacao: number | null;
+  mediaRecente: number;
+  mediaAntes: number;
+  tendencia: number | null;
+};
+
 export type Hora = {
   hora: number;
   rotulo: string;
@@ -131,6 +158,8 @@ export type Visitas = {
   campanhas: Campanha[];
   vendas: VendasPorOrigem;
   dias: Dia[];
+  semanas: Semana[];
+  rumoSemanal: RumoSemanal;
   horas: Hora[];
   comparacao: Comparacao;
   /*
@@ -192,6 +221,15 @@ const SEM_RUMO: Comparacao = {
   variacao: 0,
 };
 
+const SEM_RUMO_SEMANAL: RumoSemanal = {
+  ultima: 0,
+  anterior: 0,
+  variacao: null,
+  mediaRecente: 0,
+  mediaAntes: 0,
+  tendencia: null,
+};
+
 const VAZIO: Visitas = {
   instalado: false,
   precisaMigrar: false,
@@ -204,6 +242,8 @@ const VAZIO: Visitas = {
   campanhas: [],
   vendas: { instalado: false, lista: [] },
   dias: [],
+  semanas: [],
+  rumoSemanal: SEM_RUMO_SEMANAL,
   horas: [],
   comparacao: SEM_RUMO,
   atencao: null,
@@ -228,6 +268,73 @@ const VAZIO: Visitas = {
  * não querem dizer nada, e apontar seta para cima por isso
  * ensina a loja a não confiar no painel.
  */
+/* Segunda-feira da semana do dia "aaaa-mm-dd", no mesmo formato. */
+function segundaDa(dia: string) {
+  const [a, m, d] = dia.split("-").map(Number);
+  const data = new Date(Date.UTC(a, m - 1, d));
+  const volta = (data.getUTCDay() + 6) % 7;
+  data.setUTCDate(data.getUTCDate() - volta);
+  return data.toISOString().slice(0, 10);
+}
+
+function somarSemanas(dias: Dia[]): Semana[] {
+  const grupos = new Map<string, { dias: number; visitas: number; whatsapp: number }>();
+
+  dias.forEach((dia) => {
+    if (!dia.dia) return;
+    const chave = segundaDa(dia.dia);
+    const atual = grupos.get(chave) || { dias: 0, visitas: 0, whatsapp: 0 };
+    atual.dias += 1;
+    atual.visitas += dia.visitas;
+    atual.whatsapp += dia.whatsapp;
+    grupos.set(chave, atual);
+  });
+
+  const lista = [...grupos.entries()].sort(([a], [b]) => a.localeCompare(b));
+
+  /* A primeira semana da janela pode ter começado antes dela: incompleta, sai. */
+  if (lista.length > 1 && lista[0][1].dias < 7) lista.shift();
+
+  const semanas = lista.map(([inicio, g], i) => ({
+    inicio,
+    rotulo: diaCurto(inicio),
+    visitas: g.visitas,
+    whatsapp: g.whatsapp,
+    parcial: i === lista.length - 1 && g.dias < 7,
+  }));
+
+  /* Semanas de antes da medição começar (tudo zero) não contam. */
+  while (semanas.length > 1 && semanas[0].visitas === 0 && semanas[0].whatsapp === 0) {
+    semanas.shift();
+  }
+
+  return semanas;
+}
+
+function rumoDasSemanas(semanas: Semana[]): RumoSemanal {
+  const fechadas = semanas.filter((s) => !s.parcial);
+  if (fechadas.length < 2) return SEM_RUMO_SEMANAL;
+
+  const pct = (novo: number, velho: number) =>
+    velho > 0 ? Math.round(((novo - velho) / velho) * 100) : null;
+  const media = (lista: Semana[]) =>
+    lista.length ? Math.round(lista.reduce((t, s) => t + s.visitas, 0) / lista.length) : 0;
+
+  const ultima = fechadas[fechadas.length - 1].visitas;
+  const anterior = fechadas[fechadas.length - 2].visitas;
+  const recentes = fechadas.slice(-4);
+  const antes = fechadas.slice(-8, -4);
+
+  return {
+    ultima,
+    anterior,
+    variacao: pct(ultima, anterior),
+    mediaRecente: media(recentes),
+    mediaAntes: media(antes),
+    tendencia: antes.length >= 2 ? pct(media(recentes), media(antes)) : null,
+  };
+}
+
 function compararSemanas(dias: Dia[]): Comparacao {
   if (dias.length < 8) return SEM_RUMO;
 
@@ -420,6 +527,7 @@ export async function visitasDoSite(): Promise<Visitas> {
     simMes,
     campanhas,
     vendas,
+    dozeSemanas,
   ] = await Promise.all([
       supabase.rpc("visitas_resumo", { p_dias: 1 }),
       supabase.rpc("visitas_resumo", { p_dias: 7 }),
@@ -436,6 +544,8 @@ export async function visitasDoSite(): Promise<Visitas> {
       supabase.rpc("simulacoes_resumo", { p_dias: 30 }),
       campanhasDoMes(supabase),
       vendasPorOrigem(supabase),
+      /* 12 semanas inteiras e mais a atual. */
+      supabase.rpc("visitas_por_dia", { p_dias: 90 }),
     ]);
 
   /*
@@ -537,9 +647,21 @@ export async function visitasDoSite(): Promise<Visitas> {
     whatsapp: inteiro(linha.whatsapp),
   }));
 
+  const listaSemanas = somarSemanas(
+    ((dozeSemanas.data || []) as Record<string, unknown>[]).map((linha) => ({
+      dia: String(linha.dia || ""),
+      rotulo: "",
+      visitas: inteiro(linha.pessoas ?? linha.visitas),
+      telas: inteiro(linha.telas ?? linha.visitas),
+      whatsapp: inteiro(linha.whatsapp),
+    }))
+  );
+
   return {
     instalado: true,
     precisaMigrar,
+    semanas: listaSemanas,
+    rumoSemanal: rumoDasSemanas(listaSemanas),
     vazio: doMes.telas === 0 && doMes.whatsapp === 0,
     hoje: resumo(hoje.data),
     semana: resumo(semana.data),

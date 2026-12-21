@@ -4,6 +4,7 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -40,6 +41,10 @@ export type PontoVisita = {
   /* Só o gráfico por dia tem os dois; o por hora manda sem. */
   telas?: number;
   whatsapp?: number;
+  /* Só o gráfico da busca do Google. */
+  cliques?: number;
+  /* Dia que ainda pode subir: sai mais apagado. */
+  parcial?: boolean;
 };
 
 type ItemTooltip = {
@@ -50,10 +55,14 @@ function ConteudoTooltip({
   active,
   payload,
   label,
+  nomeDaBarra,
+  avisoParcial,
 }: {
   active?: boolean;
   payload?: ItemTooltip[];
   label?: string;
+  nomeDaBarra: string;
+  avisoParcial: string;
 }) {
   if (!active || !payload?.length) return null;
 
@@ -70,7 +79,7 @@ function ConteudoTooltip({
           className="h-2.5 w-2.5 rounded-full"
           style={{ backgroundColor: COR_BARRA }}
         />
-        <span>Pessoas</span>
+        <span>{nomeDaBarra}</span>
         <span className={styles.tooltipValue}>
           {ponto.visitas}
         </span>
@@ -84,6 +93,20 @@ function ConteudoTooltip({
             {ponto.telas}
           </span>
         </div>
+      )}
+
+      {ponto.cliques !== undefined && (
+        <div className={styles.tooltipRow}>
+          <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
+          <span>Clicaram</span>
+          <span className={styles.tooltipValue}>
+            {ponto.cliques}
+          </span>
+        </div>
+      )}
+
+      {ponto.parcial && (
+        <p className="mt-1 text-[11px]">{avisoParcial}</p>
       )}
 
       {ponto.whatsapp !== undefined && (
@@ -114,10 +137,15 @@ export default function GraficoVisitas({
   dados,
   cabem = 8,
   altura = 220,
+  nomeDaBarra = "Pessoas",
+  avisoParcial = "O Google ainda está somando",
 }: {
   dados: PontoVisita[];
   cabem?: number;
   altura?: number;
+  nomeDaBarra?: string;
+  /* O que o balão diz da barra mais apagada (período que não acabou). */
+  avisoParcial?: string;
 }) {
   return (
     <div className={styles.chart} style={{ height: altura }}>
@@ -159,7 +187,7 @@ export default function GraficoVisitas({
 
           <Tooltip
             cursor={{ fill: "rgba(255,255,255,.05)" }}
-            content={<ConteudoTooltip />}
+            content={<ConteudoTooltip nomeDaBarra={nomeDaBarra} avisoParcial={avisoParcial} />}
           />
 
           <Bar
@@ -167,7 +195,14 @@ export default function GraficoVisitas({
             fill={COR_BARRA}
             radius={[4, 4, 0, 0]}
             maxBarSize={34}
-          />
+          >
+            {dados.map((ponto) => (
+              <Cell
+                key={ponto.rotulo}
+                fillOpacity={ponto.parcial ? 0.45 : 1}
+              />
+            ))}
+          </Bar>
         </BarChart>
       </ResponsiveContainer>
     </div>

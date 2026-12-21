@@ -11,6 +11,9 @@ import styles from '@/app/dashboard/dashboard.module.css'
  * hoje, 7 e 30 dias, simulações, motos mais vistas, de onde vem
  * a gente e a busca do Google. O login é conferido no layout.
  */
+/* Conferir as páginas no Google, uma vez por dia, é demorado. */
+export const maxDuration = 60
+
 export default function AcessosPage() {
   return (
     <div className={`${styles.dashboard} mx-auto w-full max-w-[1720px] space-y-4 pb-6`}>
