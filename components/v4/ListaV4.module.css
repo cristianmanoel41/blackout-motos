@@ -1341,3 +1341,57 @@
 .garantia {
   border-radius: 8px;
 }
+
+/* ============================================================
+ * ESTILO EPIC GAMES (21/12/2026)
+ *
+ * A loja pediu o painel no estilo da loja da Epic: superfícies
+ * lisas em grafite, cantos arredondados, sem moldura nem fio
+ * dourado. Para voltar ao visual futurista, apague este bloco.
+ * ============================================================ */
+
+.cartao,
+.bloco,
+.lista {
+  border-color: transparent;
+  border-radius: 12px;
+  background: var(--orca-vidro);
+  box-shadow: none;
+  clip-path: none;
+}
+
+.cartao::after,
+.bloco::before,
+.lista::before {
+  content: none;
+}
+
+.cartao:hover,
+.bloco:hover {
+  border-color: transparent;
+  background: var(--orca-vidro-2);
+  box-shadow: none;
+}
+
+.cartao.cartaoAlerta {
+  background: #2a1214;
+}
+
+.bloco.blocoAviso {
+  background: #231f12;
+}
+
+.segmento {
+  border-color: transparent;
+  border-radius: 999px;
+  background: var(--orca-vidro-2);
+}
+
+.tela .segmento button {
+  border-radius: 999px;
+}
+
+.tela .segmento button.segmentoAtivo {
+  background: #3a3a40;
+  color: #fff !important;
+}

@@ -1,0 +1,131 @@
+/*
+ * ============================================================
+ * ESTILO EPIC GAMES (21/12/2026)
+ *
+ * A loja pediu o painel no visual da loja da Epic Games: fundo
+ * preto liso, superfícies em grafite sem moldura, cantos
+ * arredondados, busca em pílula e item ativo do menu em pílula
+ * cinza. O dourado da marca fica no que é ação principal.
+ *
+ * Carregado depois de orca-tema.css (app/layout.tsx). Para
+ * voltar ao visual anterior, tire o import deste arquivo e os
+ * blocos "ESTILO EPIC" do fim de ListaV4.module.css e
+ * dashboard.module.css.
+ * ============================================================
+ */
+
+[data-v4] {
+  --orca-preto: #101014;
+  --orca-vidro: #18181c;
+  --orca-vidro-2: #202024;
+  --orca-vidro-fundo: #121216;
+  --orca-superficie-relevo: #18181c;
+  --orca-chanfro: 0px;
+  --orca-borda: rgba(255, 255, 255, 0.06);
+  --orca-borda-forte: rgba(255, 255, 255, 0.1);
+  --orca-raio: 12px;
+  --orca-sombra: none;
+  --orca-sombra-ouro: none;
+  --orca-ouro-botao: var(--orca-ouro);
+}
+
+/* Fundo liso: sai a fibra de carbono (o arquivo fica em /public). */
+[data-v4] [data-orca-fundo],
+[data-v4] [data-orca-fundo] {
+  background: var(--orca-preto) !important;
+}
+
+/* Cartões: grafite liso, sem borda, um tom acima no hover. */
+:root [data-v4] main .bg-grafite,
+:root [data-v4] main section.rounded-xl,
+:root [data-v4] main section.rounded-2xl,
+:root [data-v4] main div.rounded-xl.border,
+:root [data-v4] main div.rounded-2xl.border,
+:root [data-v4] main form.rounded-xl,
+:root [data-v4] main form.rounded-2xl {
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+:root [data-v4] main .bg-grafite:hover,
+:root [data-v4] main section.rounded-xl:hover,
+:root [data-v4] main section.rounded-2xl:hover,
+:root [data-v4] main div.rounded-xl.border:hover,
+:root [data-v4] main div.rounded-2xl.border:hover {
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+/* Menu lateral: mesmo preto do fundo, sem fio. */
+[data-v4] aside[data-v4-menu] {
+  background: var(--orca-preto) !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.04) !important;
+}
+
+[data-v4] aside[data-v4-menu] nav a {
+  border-radius: 999px !important;
+}
+
+/* Item ativo: pílula cinza, como "Loja" na Epic. */
+[data-v4] aside[data-v4-menu] nav a[data-ativo] {
+  background: #2a2a2f !important;
+  clip-path: none;
+  box-shadow: none !important;
+  border-radius: 999px !important;
+  color: #fff !important;
+}
+
+[data-v4] aside[data-v4-menu] nav a[data-ativo] svg {
+  color: #fff !important;
+}
+
+/* Topo: preto liso. */
+[data-v4] header[data-v4-topo] {
+  background: var(--orca-preto);
+  border-bottom-color: transparent;
+}
+
+[data-v4] nav[data-v4-abas] {
+  background: rgba(16, 16, 20, 0.96);
+}
+
+/* Busca do topo em pílula, como "Pesquisar loja". */
+[data-v4] [data-v4-botao-busca] {
+  border: 1px solid transparent;
+  border-radius: 999px !important;
+  background: #202024;
+}
+
+[data-v4] [data-v4-botao-busca]:hover {
+  border-color: transparent;
+  background: #2a2a2f;
+}
+
+/* Campos: grafite, cantos arredondados. */
+:root [data-v4] input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+:root [data-v4] select,
+:root [data-v4] textarea {
+  background: #202024 !important;
+  border-color: transparent !important;
+}
+
+/* Tabelas: cabeçalho sem faixa, linha clareia no hover. */
+:root:root [data-v4] main thead {
+  background: transparent !important;
+}
+
+:root [data-v4] tbody tr:hover {
+  background: rgba(255, 255, 255, 0.035) !important;
+}
+
+/* Botões dourados: cor lisa, sem relevo. */
+:root:root [data-v4] main button.bg-dourado,
+:root:root [data-v4] main a.bg-dourado,
+:root:root [data-v4] main button.bg-yellow-500,
+:root:root [data-v4] main a.bg-yellow-500,
+:root:root [data-v4] main button.bg-yellow-400,
+:root:root [data-v4] main a.bg-yellow-400,
+[data-v4] [data-v4-novo] {
+  background: var(--orca-ouro) !important;
+  box-shadow: none !important;
+}

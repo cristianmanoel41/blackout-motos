@@ -39,6 +39,7 @@ import { formatarMoeda } from "@/lib/formatadores/moeda";
 import CopiarValor from "@/components/CopiarValor";
 import ListaDoEstoqueNaTela from "@/components/ListaDoEstoqueNaTela";
 import FaltamFotos from "./FaltamFotos";
+import GradeDeCapas from "./GradeDeCapas";
 
 const supabase = createClient();
 const ITENS_POR_PAGINA = 12;
@@ -538,6 +539,16 @@ export default function EstoquePage() {
   const [cilindradaSelecionada, setCilindradaSelecionada] =
     useState("todas");
   const [pagina, setPagina] = useState(1);
+  /* Capas (grade com foto, estilo Epic) ou lista. A escolha fica
+     guardada neste navegador. */
+  const [modo, setModo] = useState<"capas" | "lista">("capas");
+  useEffect(() => {
+    if (localStorage.getItem("estoque-modo") === "lista") setModo("lista");
+  }, []);
+  function trocarModo(novo: "capas" | "lista") {
+    setModo(novo);
+    localStorage.setItem("estoque-modo", novo);
+  }
 
   const [motoAbertaId, setMotoAbertaId] =
     useState<string | null>(null);
@@ -1104,6 +1115,20 @@ export default function EstoquePage() {
           </div>
 
           <div className="flex flex-wrap gap-2">
+            <div className={visual.segmento} role="group" aria-label="Como mostrar">
+              {(["capas", "lista"] as const).map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  onClick={() => trocarModo(item)}
+                  aria-pressed={modo === item}
+                  className={modo === item ? visual.segmentoAtivo : ""}
+                >
+                  {item === "capas" ? "Capas" : "Lista"}
+                </button>
+              ))}
+            </div>
+
             <Link
               href="/admin/estoque/compartilhar"
               className={visual.botaoEscuro}
@@ -1452,6 +1477,8 @@ export default function EstoquePage() {
             <p className={visual.vazio}>
               Nenhuma moto encontrada. Tente limpar ou alterar os filtros.
             </p>
+          ) : modo === "capas" ? (
+            <GradeDeCapas motos={motosDaPagina} />
           ) : (
             <>
               {/* COMPUTADOR: tabela */}

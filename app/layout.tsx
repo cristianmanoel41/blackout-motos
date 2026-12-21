@@ -5,6 +5,8 @@ import "./blackout-brand-final.css";
 import "./v4-sistema.css";
 /* A identidade visual do painel: vale por cima dos dois de cima. */
 import "./orca-tema.css";
+/* Visual estilo Epic Games (21/12/2026): vale por cima do tema. */
+import "./orca-tema-epic.css";
 import { fontePainel, fonteSite } from "@/lib/fonte-site";
 import GlobalBackButton from '@/components/GlobalBackButton'
 import AppShell from '@/components/AppShell'

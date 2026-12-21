@@ -1226,3 +1226,132 @@ a.pendencia:hover::after {
   border-radius: 8px;
   background: var(--orca-vidro-2);
 }
+
+/* ============================================================
+ * ESTILO EPIC GAMES (21/12/2026)
+ *
+ * Superfícies lisas, cantos arredondados, sem moldura nem fio
+ * dourado. Para voltar ao visual futurista, apague este bloco.
+ * ============================================================ */
+
+.cartao,
+.bloco,
+.panel,
+.goldPanel {
+  border-color: transparent;
+  border-radius: 12px;
+  background: var(--orca-vidro);
+  box-shadow: none;
+  clip-path: none;
+}
+
+.cartao::after,
+.bloco::before,
+.panel::before {
+  content: none;
+}
+
+.bloco:hover,
+.panel:hover,
+.goldPanel:hover,
+.cartao:hover {
+  border-color: transparent;
+  background: var(--orca-vidro-2);
+  box-shadow: none;
+}
+
+/*
+ * Os quatro números no formato do card de jogo da Epic: em cima a
+ * "capa", um quadro arredondado com o número grande e o ícone, e
+ * embaixo, fora do quadro, o nome em negrito e a linha cinza.
+ * O brilho dourado no canto da capa é a cor da loja.
+ */
+.cartao {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'valor'
+    'rotulo'
+    'extra';
+  align-items: start;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.cartao:hover,
+a.cartaoLink:hover .cartao,
+a.cartaoLink:focus-visible .cartao {
+  background: transparent;
+  border-color: transparent;
+}
+
+.cartaoValor {
+  display: flex;
+  align-items: flex-end;
+  min-height: 128px;
+  margin-top: 0;
+  padding: 18px 20px;
+  border-radius: 12px;
+  background:
+    radial-gradient(130% 150% at 100% 0%, rgba(var(--orca-ouro-rgb), 0.26) 0%, transparent 55%),
+    linear-gradient(160deg, #24242a 0%, #16161a 100%);
+  transition: filter 200ms ease;
+}
+
+.cartao:hover .cartaoValor,
+a.cartaoLink:hover .cartaoValor,
+a.cartaoLink:focus-visible .cartaoValor {
+  filter: brightness(1.15);
+}
+
+.cartaoIcone {
+  grid-area: valor;
+  z-index: 1;
+  align-self: start;
+  justify-self: end;
+  margin: 16px 18px 0 0;
+  pointer-events: none;
+}
+
+.cartaoRotulo {
+  margin-top: 12px;
+  color: #fff !important;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.cartaoExtra {
+  margin-top: 4px;
+  font-size: 12.5px;
+}
+
+a.cartaoLink {
+  border-radius: 12px;
+}
+
+@media (max-width: 420px) {
+  .cartao {
+    min-height: 0;
+    padding: 0;
+  }
+
+  .cartaoValor {
+    min-height: 100px;
+    padding: 14px;
+  }
+
+  .cartaoIcone {
+    margin: 12px 12px 0 0;
+  }
+
+  .cartaoRotulo {
+    font-size: 13px;
+  }
+}
+
+/* Lucro negativo continua em vermelho dentro da capa. */
+.cartaoValor.cartaoNegativo {
+  color: #ff6b70 !important;
+}
