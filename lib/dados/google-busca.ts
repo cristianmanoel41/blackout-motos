@@ -404,7 +404,12 @@ export type PaginasNoGoogle = {
   semResposta: number;
   /* Última vez que o robô leu alguma página. */
   ultimaLeitura: string | null;
+  /* Quando esta conferência foi feita (botão "Conferir agora"). */
+  conferidoEm?: string;
 };
+
+/* A etiqueta que o botão "Conferir agora" usa para renovar a conferência. */
+export const ETIQUETA_PAGINAS = "google-paginas";
 
 const perguntarPaginas = unstable_cache(
   async (): Promise<PaginasNoGoogle> => {
@@ -483,10 +488,11 @@ const perguntarPaginas = unstable_cache(
 
     resultado.conhecidas.sort();
     resultado.desconhecidas.sort();
+    resultado.conferidoEm = new Date().toISOString();
     return resultado;
   },
   ["google-paginas-v1"],
-  { revalidate: 24 * 60 * 60 }
+  { revalidate: 24 * 60 * 60, tags: [ETIQUETA_PAGINAS] }
 );
 
 function temChave() {

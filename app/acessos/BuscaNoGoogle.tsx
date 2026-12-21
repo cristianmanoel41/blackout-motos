@@ -22,6 +22,7 @@ import {
   type NumerosDaBusca,
 } from "@/lib/dados/google-busca";
 import Dobravel from "@/components/Dobravel";
+import ConferirAgora from "./ConferirAgora";
 import GraficoVisitas from "@/components/GraficoVisitas";
 import { Detalhe, Linha, numero } from "./AcessosDoSite";
 import styles from "@/app/dashboard/dashboard.module.css";
@@ -437,9 +438,21 @@ async function PaginasListadas() {
             .{" "}
           </>
         )}
-        Esta conferência é feita uma vez por dia.
+        {paginas.conferidoEm
+          ? `Conferido em ${new Date(paginas.conferidoEm).toLocaleString("pt-BR", {
+              timeZone: "America/Sao_Paulo",
+              day: "2-digit",
+              month: "2-digit",
+              hour: "2-digit",
+              minute: "2-digit",
+            })}; a conferência se renova sozinha uma vez por dia.`
+          : "Esta conferência é feita uma vez por dia."}
         {semResposta > 0 && ` ${semResposta} não responderam desta vez.`}
       </p>
+
+      <div className="mt-3">
+        <ConferirAgora />
+      </div>
 
       {conhecidas.length + desconhecidas.length > 0 && (
         <div className="mt-4">
