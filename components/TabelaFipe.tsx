@@ -16,12 +16,21 @@ import { Loader2, RefreshCw } from "lucide-react";
  * vez; depois é só "Atualizar valor agora" todo mês, com os
  * mesmos códigos.
  *
- * A busca (marcas/modelos/anos/valor) vai direto da tela para a
- * API pública da FIPE - ela libera qualquer origem (CORS aberto)
- * e é de graça. Só o que fica salvo aqui vai para o Supabase.
+ * A busca (marcas/modelos/anos/valor) vai para o site oficial
+ * da FIPE (fipe.org.br) pela rota /api/fipe - pedido da loja em
+ * 21/12/2026; antes ia para uma cópia, a fipe.parallelum. Os
+ * códigos são os mesmos, então vínculos antigos seguem valendo.
+ * O Estoque atualiza sozinho as motos quando muda o mês
+ * (/api/fipe/atualizar).
  */
 
-const BASE = "https://fipe.parallelum.com.br/api/v2/motorcycles";
+async function fipe(params: Record<string, string>) {
+  const resposta = await fetch(`/api/fipe?${new URLSearchParams(params)}`, {
+    headers: { Accept: "application/json" },
+  });
+  if (!resposta.ok) throw new Error();
+  return resposta.json();
+}
 
 type Opcao = { code: string; name: string };
 
@@ -34,10 +43,6 @@ export type DadosFipe = {
   fipe_mes_referencia: string | null;
   fipe_atualizado_em: string | null;
 };
-
-function valorDoPreco(texto: string) {
-  return Number(String(texto).replace(/[^\d,]/g, "").replace(",", "."));
-}
 
 export default function TabelaFipe({
   motoId,
@@ -64,8 +69,7 @@ export default function TabelaFipe({
 
   useEffect(() => {
     if (!aberto || marcas.length) return;
-    fetch(`${BASE}/brands`, { headers: { Accept: "application/json" } })
-      .then((r) => r.json())
+    fipe({ o: "marcas" })
       .then((lista: Opcao[]) => {
         setMarcas(lista);
         const nome = (marca || "").toUpperCase().trim();
@@ -83,8 +87,7 @@ export default function TabelaFipe({
     }
     setCarregando(true);
     setErro("");
-    fetch(`${BASE}/brands/${marcaEscolhida}/models`, { headers: { Accept: "application/json" } })
-      .then((r) => r.json())
+    fipe({ o: "modelos", marca: marcaEscolhida })
       .then(setModelos)
       .catch(() => setErro("Não consegui abrir a lista de modelos."))
       .finally(() => setCarregando(false));
@@ -97,8 +100,7 @@ export default function TabelaFipe({
     }
     setCarregando(true);
     setErro("");
-    fetch(`${BASE}/brands/${marcaEscolhida}/models/${modeloEscolhido}/years`, { headers: { Accept: "application/json" } })
-      .then((r) => r.json())
+    fipe({ o: "anos", marca: marcaEscolhida, modelo: modeloEscolhido })
       .then(setAnos)
       .catch(() => setErro("Não consegui abrir os anos desse modelo."))
       .finally(() => setCarregando(false));
@@ -112,20 +114,20 @@ export default function TabelaFipe({
     setSalvando(true);
     setErro("");
     try {
-      const resposta = await fetch(
-        `${BASE}/brands/${codigos.marca}/models/${codigos.modelo}/years/${codigos.ano}`,
-        { headers: { Accept: "application/json" } }
-      );
-      if (!resposta.ok) throw new Error();
-      const valor = await resposta.json();
+      const valor = (await fipe({
+        o: "valor",
+        marca: codigos.marca,
+        modelo: codigos.modelo,
+        ano: codigos.ano,
+      })) as { valor: number; mesReferencia: string };
 
       const novosDados: DadosFipe = {
         fipe_marca_codigo: codigos.marca,
         fipe_modelo_codigo: codigos.modelo,
         fipe_modelo_nome: nomeModelo || dados.fipe_modelo_nome,
         fipe_ano_codigo: codigos.ano,
-        fipe_valor: valorDoPreco(valor.price),
-        fipe_mes_referencia: valor.referenceMonth,
+        fipe_valor: valor.valor,
+        fipe_mes_referencia: valor.mesReferencia,
         fipe_atualizado_em: new Date().toISOString(),
       };
 
@@ -183,7 +185,7 @@ export default function TabelaFipe({
             <p className="text-sm font-medium text-texto">{dados.fipe_modelo_nome}</p>
           </div>
           <div>
-            <p className="text-xs text-texto-suave">Valor FIPE ({dados.fipe_mes_referencia})</p>
+            <p className="text-xs text-texto-suave">Valor FIPE oficial ({dados.fipe_mes_referencia})</p>
             <p className="text-sm font-medium text-texto">{formatarMoeda(dados.fipe_valor)}</p>
           </div>
           <div>

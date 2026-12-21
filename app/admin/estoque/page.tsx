@@ -39,6 +39,7 @@ import { formatarMoeda } from "@/lib/formatadores/moeda";
 import CopiarValor from "@/components/CopiarValor";
 import ListaDoEstoqueNaTela from "@/components/ListaDoEstoqueNaTela";
 import FaltamFotos from "./FaltamFotos";
+import FaltaFipe from "./FaltaFipe";
 import GradeDeCapas from "./GradeDeCapas";
 
 const supabase = createClient();
@@ -761,6 +762,18 @@ export default function EstoquePage() {
   useEffect(() => {
     carregarEstoque();
     carregarVendasPorMes();
+
+    /*
+     * FIPE do mês (21/12/2026): o servidor confere no site
+     * oficial e atualiza as motos que ficaram com o valor de um
+     * mês anterior. Se mudou alguma, a lista recarrega.
+     */
+    fetch("/api/fipe/atualizar", { method: "POST" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((r) => {
+        if (r && r.atualizadas > 0) carregarEstoque();
+      })
+      .catch(() => {});
   }, []);
 
   async function carregarVendasPorMes() {
@@ -1306,6 +1319,8 @@ export default function EstoquePage() {
         </div>
 
         <FaltamFotos motos={motos} className={`${visual.bloco} mb-4`} />
+
+        <FaltaFipe motos={motos} className={`${visual.bloco} mb-4`} />
 
         {/* CILINDRADA: clicar filtra a lista */}
 
