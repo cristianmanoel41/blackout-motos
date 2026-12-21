@@ -242,6 +242,18 @@ export default async function MotoPage({
       mileageFromOdometer: numero(moto.quilometragem) !== null
         ? { "@type": "QuantitativeValue", value: numero(moto.quilometragem), unitCode: "KMT" }
         : undefined,
+      /* Pedido pelo Search Console (aviso de 21/12/2026): a
+         mesma moto em uma frase, só com o que está na ficha. */
+      description: [
+        `${nome} ${ano} seminova`,
+        kmDaMoto(moto.quilometragem),
+        cilindrada ? `${cilindrada} cc` : "",
+        moto.cor ? `cor ${tituloDaMoto(moto.cor).toLowerCase()}` : "",
+        ...destaques.map((d) => d.titulo.toLowerCase()),
+      ]
+        .filter(Boolean)
+        .join(", ") +
+        `. À venda na ${LOJA.nome} em ${LOJA.cidade}/${LOJA.estado}, com financiamento e troca.`,
       itemCondition: "https://schema.org/UsedCondition",
       image: fotos.slice(0, 6).map((f) => f.url),
       url: linkDaFicha(slug),
