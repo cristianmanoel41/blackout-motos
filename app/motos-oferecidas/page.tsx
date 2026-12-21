@@ -6,9 +6,11 @@ import { formatarDataHora } from "@/lib/formatadores/data";
 import { formatarMoeda } from "@/lib/formatadores/moeda";
 import CampoMoeda from "@/components/CampoMoeda";
 import { LOJA } from "@/lib/dados/loja";
+import AnexosDaFicha, { BALDE_OFERECIDAS } from "./AnexosDaFicha";
 import {
   Archive,
   ArchiveRestore,
+  Camera,
   ChevronDown,
   HandCoins,
   MessageCircle,
@@ -32,7 +34,7 @@ import {
  * lista sem ser apagada e volta quando a loja quiser.
  *
  * O banco está em supabase/migrations/0042_motos_oferecidas.sql;
- * o arquivo, na 0050.
+ * as fotos e vídeos do cliente, na 0049; o arquivo, na 0050.
  */
 
 const supabase = createClient();
@@ -66,6 +68,9 @@ type Ficha = {
   valor_proposta: number | null;
   anotacao: string | null;
   criado_em: string;
+  /* Sem a migração 0049 estes dois não vêm. */
+  envio_id?: string | null;
+  anexos?: string[] | null;
   /* Sem a migração 0050 não vem. Com data = arquivada. */
   arquivada_em?: string | null;
 };
@@ -97,6 +102,41 @@ const anos = (f: Ficha) =>
 const kmEscrito = (km: number | null) =>
   km == null ? "" : `${new Intl.NumberFormat("pt-BR").format(km)} km`;
 
+/* Apaga do balde a pasta inteira de um envio. */
+async function apagarArquivos(envio: string) {
+  const balde = supabase.storage.from(BALDE_OFERECIDAS);
+  const { data, error } = await balde.list(envio, { limit: 100 });
+  if (error) return false;
+  if (!data.length) return true;
+
+  const { error: erroApagar } = await balde.remove(data.map((a) => `${envio}/${a.name}`));
+  return !erroApagar;
+}
+
+/*
+ * Quem anexou e desistiu antes de mandar a ficha deixa arquivo
+ * solto - às vezes com foto do documento. Depois de dois dias sem
+ * ficha nenhuma, sai. Na dúvida (qualquer erro), não apaga.
+ */
+async function limparEnviosSemFicha() {
+  const limite = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString();
+
+  const { data: antigos, error } = await supabase
+    .from("motos_oferecidas_envios")
+    .select("id, motos_oferecidas(id)")
+    .lt("criado_em", limite)
+    .is("motos_oferecidas", null)
+    .limit(20);
+
+  if (error || !antigos) return;
+
+  for (const { id } of antigos) {
+    if (await apagarArquivos(id)) {
+      await supabase.from("motos_oferecidas_envios").delete().eq("id", id);
+    }
+  }
+}
+
 type Filtro = "abertas" | "todas" | "arquivadas" | Situacao;
 
 export default function MotosOferecidasPage() {
@@ -108,6 +148,7 @@ export default function MotosOferecidasPage() {
 
   useEffect(() => {
     carregar();
+    limparEnviosSemFicha().catch(() => {});
   }, []);
 
   async function carregar() {
@@ -166,6 +207,10 @@ export default function MotosOferecidasPage() {
     if (error || !apagados?.length) {
       setErro(`Não foi possível apagar: ${error?.message || "sem permissão"}`);
       return;
+    }
+
+    if (ficha.envio_id && !(await apagarArquivos(ficha.envio_id))) {
+      setErro("A ficha foi apagada. As fotos dela saem sozinhas em até alguns dias.");
     }
 
     await carregar();
@@ -289,6 +334,12 @@ export default function MotosOferecidasPage() {
                         )}
                         {nomeDaMoto(ficha)}
                         {anos(ficha) && <span className="font-normal text-texto-suave">{anos(ficha)}</span>}
+                        {!!ficha.anexos?.length && (
+                          <span className="inline-flex items-center gap-1 text-xs font-bold text-dourado">
+                            <Camera size={14} />
+                            {ficha.anexos.length}
+                          </span>
+                        )}
                         <ChevronDown
                           size={15}
                           className={`text-texto-suave transition ${expandida ? "rotate-180" : ""}`}
@@ -348,6 +399,8 @@ export default function MotosOferecidasPage() {
 
                   {expandida && (
                     <div className="mt-4 grid gap-5 rounded-lg border border-grafite-claro bg-preto/40 p-4 lg:grid-cols-2">
+                      {!!ficha.anexos?.length && <AnexosDaFicha caminhos={ficha.anexos} />}
+
                       <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
                         {[
                           ["Placa", ficha.placa || "—"],

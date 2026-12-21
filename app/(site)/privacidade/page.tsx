@@ -89,7 +89,9 @@ export default function PrivacidadePage() {
           Se você manda a sua moto para avaliação, guardamos a
           ficha que você preencheu: os dados da moto (inclusive
           a placa, se você informar), seu <strong>nome</strong>,
-          seu <strong>WhatsApp</strong> e a cidade. Usamos isso
+          seu <strong>WhatsApp</strong>, a cidade e as{" "}
+          <strong>fotos e vídeos</strong> que você anexar, que só
+          a equipe da loja consegue abrir. Usamos isso
           só para avaliar a moto e falar com você sobre a
           proposta.
         </p>

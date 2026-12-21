@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { Camera, CheckCircle2, Video } from "lucide-react";
 import CampoMoeda from "@/components/CampoMoeda";
+import AnexosDaMoto, { useAnexos } from "@/components/v4/AnexosDaMoto";
 import { IconeWhatsApp } from "@/components/site/IconeWhatsApp";
 import { linkWhatsApp } from "@/lib/dados/loja";
 import { formatarMoeda } from "@/lib/formatadores/moeda";
@@ -13,8 +14,9 @@ import { formatarMoeda } from "@/lib/formatadores/moeda";
  * A pessoa preenche os dados da moto, a situação e o contato, e
  * o envio abre o WhatsApp da loja com tudo escrito, em blocos -
  * a loja recebe a ficha pronta, sem "qual moto?", "que ano?" de
- * volta. Fotos e vídeos vão na própria conversa, logo em seguida
- * (o WhatsApp não aceita anexo por link).
+ * volta. Fotos e vídeos são anexados aqui mesmo e aparecem em
+ * "Motos oferecidas" (ver AnexosDaMoto); o WhatsApp não aceita
+ * anexo por link, então a mensagem só diz quantos foram.
  *
  * Desde 11/11/2026 a ficha também fica guardada no sistema
  * (tela "Motos oferecidas", /motos-oferecidas), para a loja não
@@ -198,6 +200,7 @@ export default function FormVenderMoto() {
   const [enviado, setEnviado] = useState(false);
   /* Campo escondido: gente não vê, robô preenche (ver a rota). */
   const [armadilha, setArmadilha] = useState("");
+  const anexos = useAnexos();
 
   /* ---------- o que falta ---------- */
 
@@ -246,7 +249,9 @@ export default function FormVenderMoto() {
     "*Contato*",
     `${nome.trim()} · ${telefoneEscrito(telefone)}${cidade.trim() ? ` · ${cidade.trim()}` : ""}`,
     "",
-    "Vou mandar as fotos e os vídeos aqui na conversa.",
+    anexos.resumo
+      ? `Anexei ${anexos.resumo} na ficha do site.`
+      : "Vou mandar as fotos e os vídeos aqui na conversa.",
   ];
 
   /* null = linha opcional não preenchida; "" = o espaço entre os blocos. */
@@ -269,6 +274,7 @@ export default function FormVenderMoto() {
         intencao, quitada, falta, docEmDia, unicoDono, manual,
         chaveReserva, sinistro, espera, obs, nome, telefone, cidade,
         site: armadilha,
+        ...(anexos.envio ? { envio: anexos.envio, anexos: anexos.caminhos } : {}),
       }),
     }).catch(() => {});
   }
@@ -418,13 +424,16 @@ export default function FormVenderMoto() {
         </Campo>
       </Bloco>
 
-      {/* Fotos e vídeos vão na conversa: aqui só a lista do que mandar. */}
+      {/* Anexa aqui; a lista diz o que ajuda a avaliar. */}
       <section className="border-t border-white/[.08] pt-8">
         <h2 className="text-[1.35rem] font-semibold tracking-tight text-white sm:text-[1.5rem]">Fotos e vídeos</h2>
         <p className="mt-2 max-w-xl text-[14px] leading-6 suave">
-          Você manda na conversa do WhatsApp, logo depois de enviar. Quanto mais
-          completo, mais certa sai a proposta.
+          Anexe aqui ou, se preferir, mande depois na conversa do WhatsApp.
+          Quanto mais completo, mais certa sai a proposta.
         </p>
+
+        <AnexosDaMoto anexos={anexos} />
+
         <ul className="mt-6 grid gap-x-10 gap-y-3 sm:grid-cols-2">
           {FOTOS.map(({ Icone, texto }) => (
             <li key={texto} className="flex items-center gap-3 text-[14.5px] text-white/85">
@@ -447,8 +456,10 @@ export default function FormVenderMoto() {
           <p className="mb-5 flex items-start gap-2.5 rounded-xl border border-[#4ade80]/30 bg-[#4ade80]/[.06] px-4 py-3 text-[14px] text-white/90">
             <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-[#4ade80]" />
             <span>
-              Pronto! Envie a mensagem que abriu no WhatsApp e, em seguida, as fotos e os vídeos.
-              Se o WhatsApp não abriu, toque no botão de novo.
+              {anexos.resumo
+                ? `Pronto! Recebemos ${anexos.resumo}. Agora envie a mensagem que abriu no WhatsApp. `
+                : "Pronto! Envie a mensagem que abriu no WhatsApp e, em seguida, as fotos e os vídeos. "}
+              Se o WhatsApp não abriu, ou se você anexou mais alguma coisa, toque no botão de novo.
             </span>
           </p>
         )}
@@ -457,8 +468,19 @@ export default function FormVenderMoto() {
           <p className="mb-5 text-[14px] text-[#f87171]">Faltam alguns campos obrigatórios (marcados com *).</p>
         )}
 
+        {anexos.enviando ? (
+          <p role="status" className="mb-5 text-[14px] suave">
+            Enviando as fotos e os vídeos. Deixe esta página aberta até terminar.
+          </p>
+        ) : anexos.comErro ? (
+          <p role="status" className="mb-5 text-[14px] text-[#f87171]">
+            Algum arquivo não foi enviado. Toque nele para tentar de novo, ou mande pelo WhatsApp.
+          </p>
+        ) : null}
+
         <a
           href={linkWhatsApp(mensagem)}
+          aria-disabled={anexos.enviando}
           target="_blank"
           rel="noopener noreferrer"
           onClick={(e) => {
@@ -471,15 +493,20 @@ export default function FormVenderMoto() {
               }, 60);
               return;
             }
+            /* Sair para o WhatsApp agora cortaria o envio no celular. */
+            if (anexos.enviando) {
+              e.preventDefault();
+              return;
+            }
             setEnviado(true);
             guardarFicha();
           }}
-          className="botao-ouro inline-flex min-h-[54px] w-full items-center justify-center gap-2.5 rounded-full px-8 text-[15.5px] sm:w-auto"
+          className={`botao-ouro inline-flex min-h-[54px] w-full items-center justify-center gap-2.5 rounded-full px-8 text-[15.5px] sm:w-auto ${anexos.enviando ? "cursor-wait opacity-60" : ""}`}
         >
           <IconeWhatsApp className="h-5 w-5" />
           {/* No celular o nome inteiro quebrava em duas linhas. */}
-          <span className="sm:hidden">Enviar no WhatsApp</span>
-          <span className="max-sm:hidden">Enviar para avaliação no WhatsApp</span>
+          <span className="sm:hidden">{anexos.enviando ? "Enviando os arquivos..." : "Enviar no WhatsApp"}</span>
+          <span className="max-sm:hidden">{anexos.enviando ? "Enviando os arquivos..." : "Enviar para avaliação no WhatsApp"}</span>
         </a>
 
         <p className="mt-4 max-w-xl text-[12.5px] leading-5 suave">

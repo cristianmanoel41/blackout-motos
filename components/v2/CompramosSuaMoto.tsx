@@ -45,7 +45,7 @@ export default function CompramosSuaMoto() {
                 href="/compramos-sua-moto"
                 className="botao-ouro inline-flex items-center justify-center gap-2 rounded-full px-8 py-4 text-sm"
               >
-                Avaliar minha moto
+                Quero vender minha moto
                 <ArrowRight size={16} />
               </Link>
 
@@ -64,9 +64,9 @@ export default function CompramosSuaMoto() {
 
           <ol className="relative space-y-3">
             {[
-              { Icone: Camera, titulo: "Mande fotos no WhatsApp", texto: "Moto, painel com a km e o documento." },
-              { Icone: ClipboardCheck, titulo: "Receba a avaliação", texto: "Proposta justa, sem compromisso." },
-              { Icone: Zap, titulo: "Dinheiro no PIX", texto: "Fechou, cai na conta no mesmo dia." },
+              { Icone: Camera, titulo: "Mande os dados e as fotos", texto: "Moto, painel com a km e o documento." },
+              { Icone: ClipboardCheck, titulo: "Avaliação na loja", texto: "Traga a moto e receba a proposta, sem compromisso." },
+              { Icone: Zap, titulo: "Dinheiro no PIX", texto: "Fechou, o pagamento é à vista, na hora." },
             ].map(({ Icone, titulo, texto }, i) => (
               <li
                 key={titulo}

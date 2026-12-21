@@ -100,6 +100,12 @@ export async function POST(requisicao: Request) {
     nome: texto(corpo.nome, 80),
     telefone: digitos(corpo.telefone, 11),
     cidade: texto(corpo.cidade, 60),
+    /* Fotos e vídeos já subiram para o balde; aqui só a lista.
+       O banco confere se são mesmo da pasta deste envio. */
+    envio: texto(corpo.envio, 36),
+    anexos: Array.isArray(corpo.anexos)
+      ? corpo.anexos.slice(0, 15).map((a: unknown) => texto(a, 120))
+      : [],
   };
 
   if (ficha.nome.length < 2 || ficha.telefone.length < 10 || !ficha.marca || !ficha.modelo) {
