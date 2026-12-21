@@ -1,7 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import {
-  ArrowUpRight,
   BookOpen,
   Camera,
   KeyRound,
@@ -24,7 +23,6 @@ import {
 } from "@/lib/dados/moto-site";
 import { linkWhatsApp } from "@/lib/dados/loja";
 import { IconeWhatsApp } from "@/components/site/IconeWhatsApp";
-import Inclinar from "@/components/v2/Inclinar";
 import { formatarMoeda } from "@/lib/formatadores/moeda";
 import { TAXA_MINIMA, parcelaPrice } from "@/lib/dados/parcela";
 
@@ -101,166 +99,160 @@ export default function CardMoto({
   const preco = numero(moto.preco_anunciado) || 0;
   const parcela = parcelaPrice(preco, TAXA_MINIMA, MESES_DO_CARD);
 
+  /*
+   * VISUAL ESTILO EPIC GAMES (21/12/2026), o mesmo das capas do
+   * Estoque do sistema: foto em pé, arredondada e sem caixa em
+   * volta; embaixo, ano e km em cinza, o nome em negrito e o
+   * preço. Sem FIPE: FIPE é só do sistema interno.
+   * O WhatsApp ficou num botão redondo ao lado do preço.
+   */
   return (
-    <Inclinar className="h-full">
-      <article className="vidro vidro-sobe group relative flex h-full flex-col overflow-hidden">
-        <Link
-          href={`/estoque/${slug}`}
-          className="zoom block"
-          aria-label={`Ver ${nome}`}
-        >
-          <div className="relative aspect-[4/3] overflow-hidden bg-black">
-            {foto ? (
-              <Image
-                src={foto}
-                alt={`${nome} ${anoDaMoto(moto)}`}
-                fill
-                sizes="(max-width: 640px) 88vw, (max-width: 1024px) 45vw, 24vw"
-                quality={80}
-                priority={prioridade}
-                className="object-cover"
-              />
-            ) : (
-              <span className="flex h-full items-center justify-center text-xs suave">
-                Foto a caminho
-              </span>
-            )}
-
-            {/* O reflexo que segue o mouse (ver Inclinar). */}
-            <span aria-hidden="true" className="reflexo" />
-
-            {/* Escurece o pé da foto para o selo ler em qualquer moto. */}
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/70 to-transparent"
+    <article className="group relative flex h-full min-w-0 flex-col">
+      <Link
+        href={`/estoque/${slug}`}
+        className="block rounded-[10px]"
+        aria-label={`Ver ${nome}`}
+      >
+        <div className="relative aspect-[3/4] overflow-hidden rounded-[10px] bg-[#18181c]">
+          {foto ? (
+            <Image
+              src={foto}
+              alt={`${nome} ${anoDaMoto(moto)}`}
+              fill
+              sizes="(max-width: 640px) 48vw, (max-width: 1024px) 32vw, 24vw"
+              quality={80}
+              priority={prioridade}
+              className="object-cover transition duration-300 group-hover:brightness-110"
             />
-
-            {/* Só entra no site moto disponível - o selo diz isso. */}
-            <span className="absolute left-3 top-3 flex items-center gap-1.5 rounded-full bg-black/60 px-2.5 py-1 text-[11.5px] font-semibold text-white ring-1 ring-white/15 backdrop-blur-md">
-              <span className={`h-1.5 w-1.5 rounded-full ${novidade ? "bg-[#e0b129]" : "bg-[#4ade80]"}`} />
-              {novidade ? "Chegou agora" : "Disponível"}
+          ) : (
+            <span className="flex h-full items-center justify-center text-xs suave">
+              Foto a caminho
             </span>
+          )}
 
-            {(fotos > 1 || videos > 0) && (
-              <span className="absolute bottom-3 right-3 flex items-center gap-2 rounded-full bg-black/75 px-2.5 py-1 text-[11px] font-semibold text-white ring-1 ring-white/15">
-                {fotos > 1 && (
-                  <span className="flex items-center gap-1">
-                    <Camera size={12} aria-hidden="true" />
-                    {fotos}
-                    <span className="sr-only"> fotos</span>
-                  </span>
-                )}
+          {/* Clareia de leve com o mouse em cima, como na Epic. */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-white/0 transition duration-200 group-hover:bg-white/[0.06]"
+          />
 
-                {videos > 0 && (
-                  <span className="flex items-center gap-1 ouro">
-                    <PlayCircle size={12} aria-hidden="true" />
-                    Vídeo
-                  </span>
-                )}
-              </span>
-            )}
-          </div>
-        </Link>
+          {/* Só entra no site moto disponível - o selo diz isso. */}
+          <span className="absolute left-2.5 top-2.5 flex items-center gap-1.5 rounded-full bg-black/70 px-2.5 py-1 text-[11px] font-semibold text-white">
+            <span className={`h-1.5 w-1.5 rounded-full ${novidade ? "bg-[#e0b129]" : "bg-[#4ade80]"}`} />
+            {novidade ? "Chegou agora" : "Disponível"}
+          </span>
 
-        <div
-          className={`flex flex-1 flex-col ${
-            compacto ? "p-3 sm:p-4" : "p-3 sm:p-5"
-          }`}
-        >
-          <Link href={`/estoque/${slug}`} className="block">
-            <h3 className="titulo text-[.92rem] leading-snug claro sm:text-[1.05rem]">
-              {nome}
-            </h3>
-
-            <p className="mt-1 text-[11.5px] suave sm:mt-1.5 sm:text-[13px]">
-              {anoDaMoto(moto)} · {kmDaMoto(moto.quilometragem)}
-              {cilindrada ? (
-                <span className="max-sm:hidden">{` · ${cilindrada} cc`}</span>
-              ) : null}
-            </p>
-
-            <p className="titulo mt-2 whitespace-nowrap text-[clamp(.9rem,4.6vw,1.1rem)] ouro sm:mt-3 sm:text-[1.45rem]">
-              {precoDaMoto(moto)}
-            </p>
-          </Link>
-
-          {/*
-            * "Quanto fica por mês?" logo embaixo do preço.
-            *
-            * É a pergunta que vem na cabeça de quem lê o valor à
-            * vista. Fica fora dos dois botões de propósito: eles
-            * são "ver a moto" e "falar com a loja", decisões
-            * diferentes - um terceiro botão do mesmo tamanho faria
-            * os três competirem.
-            */}
-          {!compacto && (
-            <Link
-              href={`/financiamento?moto=${encodeURIComponent(nomeParaSimular(moto))}`}
-              title="Estimativa sem entrada, com a menor taxa do simulador. Sujeita à análise de crédito do banco."
-              className="mt-1 inline-flex w-fit items-center gap-1.5 py-1 text-[11px] font-bold ouro sm:mt-1.5 sm:text-[12px]"
-            >
-              <Wallet size={13} className="shrink-0 max-sm:hidden" />
-              {parcela > 0 ? (
-                <span>
-                  {MESES_DO_CARD}x <span className="max-sm:hidden">a partir </span>de {formatarMoeda(parcela)}
-                  <span className="ml-1 font-normal suave max-sm:hidden">· estimativa</span>
+          {(fotos > 1 || videos > 0) && (
+            <span className="absolute bottom-2.5 right-2.5 flex items-center gap-2 rounded-full bg-black/70 px-2.5 py-1 text-[11px] font-semibold text-white">
+              {fotos > 1 && (
+                <span className="flex items-center gap-1">
+                  <Camera size={12} aria-hidden="true" />
+                  {fotos}
+                  <span className="sr-only"> fotos</span>
                 </span>
-              ) : (
-                "Simular parcela"
               )}
-            </Link>
-          )}
 
-          {selos.length > 0 && (
-            <ul className="mt-2 hidden flex-wrap gap-x-3 gap-y-1 sm:flex">
-              {selos.map((selo) => {
-                const { Icone, curto } = SELO_CURTO[selo] || {
-                  Icone: UserCheck,
-                  curto: selo,
-                };
-
-                return (
-                  <li
-                    key={selo}
-                    title={selo}
-                    className="flex items-center gap-1 whitespace-nowrap text-[11px] font-semibold claro"
-                  >
-                    <Icone size={13} className="ouro" />
-                    {curto}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-
-          {!compacto && (
-            <div className="mt-auto grid grid-cols-[1fr_auto] gap-1.5 pt-3 sm:grid-cols-2 sm:gap-2 sm:pt-4">
-              <Link
-                href={`/estoque/${slug}`}
-                className="botao-vidro flex min-h-11 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-2.5 text-[12px]"
-              >
-                <span className="sm:hidden">Ver</span>
-                <span className="max-sm:hidden">Ver detalhes</span>
-                <ArrowUpRight size={14} />
-              </Link>
-
-              <a
-                href={linkWhatsApp(
-                  convitePelaMoto(moto, linkDaFicha(slug))
-                )}
-                target="_blank"
-                rel="noopener noreferrer"
-                data-moto-card={moto.id}
-                aria-label={`Chamar no WhatsApp sobre a ${nome}`}
-                className="botao-ouro flex min-h-11 min-w-11 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-2.5 text-[12px]"
-              >
-                <IconeWhatsApp className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-                <span className="max-sm:hidden">WhatsApp</span>
-              </a>
-            </div>
+              {videos > 0 && (
+                <span className="flex items-center gap-1 ouro">
+                  <PlayCircle size={12} aria-hidden="true" />
+                  Vídeo
+                </span>
+              )}
+            </span>
           )}
         </div>
-      </article>
-    </Inclinar>
+      </Link>
+
+      <div className="flex flex-1 flex-col pt-3">
+        <Link href={`/estoque/${slug}`} className="block min-w-0">
+          <p className="text-[11.5px] suave sm:text-[12.5px]">
+            {anoDaMoto(moto)} · {kmDaMoto(moto.quilometragem)}
+            {cilindrada ? (
+              <span className="max-sm:hidden">{` · ${cilindrada} cc`}</span>
+            ) : null}
+          </p>
+
+          <h3 className="mt-1 truncate text-[.92rem] font-bold leading-snug text-white sm:text-[1rem]">
+            {nome}
+          </h3>
+        </Link>
+
+        {selos.length > 0 && (
+          <ul className="mt-1.5 hidden flex-wrap gap-x-3 gap-y-1 sm:flex">
+            {selos.map((selo) => {
+              const { Icone, curto } = SELO_CURTO[selo] || {
+                Icone: UserCheck,
+                curto: selo,
+              };
+
+              return (
+                <li
+                  key={selo}
+                  title={selo}
+                  className="flex items-center gap-1 whitespace-nowrap text-[11px] font-medium suave"
+                >
+                  <Icone size={12} className="ouro" />
+                  {curto}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        <div className="mt-auto flex items-end justify-between gap-2 pt-2">
+          <div className="min-w-0">
+            <Link
+              href={`/estoque/${slug}`}
+              className="block whitespace-nowrap text-[clamp(.95rem,4.4vw,1.05rem)] font-semibold text-white sm:text-[1.15rem]"
+            >
+              {precoDaMoto(moto)}
+            </Link>
+
+            {/*
+              * "Quanto fica por mês?" logo embaixo do preço: é a
+              * pergunta de quem lê o valor à vista.
+              */}
+            {!compacto && (
+              <Link
+                href={`/financiamento?moto=${encodeURIComponent(nomeParaSimular(moto))}`}
+                title="Estimativa sem entrada, com a menor taxa do simulador. Sujeita à análise de crédito do banco."
+                className="mt-0.5 inline-flex w-fit items-center gap-1.5 py-0.5 text-[11px] font-bold ouro sm:text-[12px]"
+              >
+                <Wallet size={13} className="shrink-0 max-sm:hidden" />
+                {parcela > 0 ? (
+                  <span>
+                    {MESES_DO_CARD}x <span className="max-sm:hidden">a partir </span>de {formatarMoeda(parcela)}
+                  </span>
+                ) : (
+                  "Simular parcela"
+                )}
+              </Link>
+            )}
+          </div>
+
+          {/*
+            * O WhatsApp já vai com a moto e o link da ficha na
+            * mensagem, senão a loja recebe "oi" e perde a conversa
+            * perguntando qual é a moto. data-moto-card conta o
+            * clique - não tirar.
+            */}
+          {!compacto && (
+            <a
+              href={linkWhatsApp(
+                convitePelaMoto(moto, linkDaFicha(slug))
+              )}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-moto-card={moto.id}
+              aria-label={`Chamar no WhatsApp sobre a ${nome}`}
+              title="Chamar no WhatsApp"
+              className="botao-ouro flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
+            >
+              <IconeWhatsApp className="h-5 w-5" />
+            </a>
+          )}
+        </div>
+      </div>
+    </article>
   );
 }
