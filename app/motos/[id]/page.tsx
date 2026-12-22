@@ -1,5 +1,6 @@
 "use client";
 
+import NomeDoDocumento from "./NomeDoDocumento";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
@@ -79,6 +80,7 @@ type Moto = {
   fipe_valor?: number | null;
   fipe_mes_referencia?: string | null;
   fipe_atualizado_em?: string | null;
+  documento_na_loja?: boolean | null;
 };
 
 /* Os mesmos itens marcados no cadastro, para ver e corrigir
@@ -836,6 +838,15 @@ export default function DetalheMotoPage() {
             })}
           </div>
         </div>
+
+        {moto && (
+          <NomeDoDocumento
+            key={`${moto.id}-${String(moto.documento_na_loja)}`}
+            motoId={id}
+            valorInicial={moto.documento_na_loja ?? null}
+            instalado={"documento_na_loja" in moto}
+          />
+        )}
       </div>
 
       {/* FINANCEIRO */}

@@ -30,6 +30,7 @@ export type MotoDaGrade = {
   id: string | number;
   codigo?: string | null;
   placa?: string | null;
+  documento_na_loja?: boolean | null;
   marca?: string | null;
   modelo?: string | null;
   versao?: string | null;
@@ -74,6 +75,36 @@ function linhaDeCima(moto: MotoDaGrade) {
 export default function GradeDeCapas({ motos }: { motos: MotoDaGrade[] }) {
   const [capas, setCapas] = useState<Record<string, string>>({});
   const [carregando, setCarregando] = useState(true);
+  /* Documento trocado aqui na grade, antes de o Estoque recarregar. */
+  const [documentos, setDocumentos] = useState<Record<string, boolean>>({});
+  const [salvandoDoc, setSalvandoDoc] = useState<string | null>(null);
+
+  async function trocarDocumento(evento: React.MouseEvent, id: string, atual: boolean | null) {
+    /* O cartão fica dentro do link da ficha: clicar nele não abre a ficha. */
+    evento.preventDefault();
+    evento.stopPropagation();
+    if (salvandoDoc) return;
+
+    const novo = atual !== true;
+    const pergunta = novo
+      ? "Marcar que o documento desta moto JÁ ESTÁ NO NOME DA LOJA?"
+      : "Marcar que o documento desta moto ainda está no nome do ANTIGO PROPRIETÁRIO?";
+    if (!window.confirm(pergunta)) return;
+
+    setSalvandoDoc(id);
+    const { error } = await supabase
+      .from("motorcycles")
+      .update({ documento_na_loja: novo })
+      .eq("id", id);
+    setSalvandoDoc(null);
+
+    if (error) {
+      console.error(error);
+      window.alert("Não foi possível salvar. Se for a primeira vez, falta rodar a migração 0051 no Supabase.");
+      return;
+    }
+    setDocumentos((d) => ({ ...d, [id]: novo }));
+  }
   const chave = motos.map((m) => String(m.id)).join(",");
 
   useEffect(() => {
@@ -125,6 +156,7 @@ export default function GradeDeCapas({ motos }: { motos: MotoDaGrade[] }) {
         const nome =
           [moto.marca, moto.modelo, moto.versao].filter(Boolean).join(" ") || "Moto sem nome";
         const aviso = situacao(moto.status);
+        const documento = id in documentos ? documentos[id] : (moto.documento_na_loja ?? null);
 
         return (
           <Link key={id} href={`/motos/${id}`} className={estilo.item}>
@@ -148,6 +180,28 @@ export default function GradeDeCapas({ motos }: { motos: MotoDaGrade[] }) {
                 </span>
               )}
               {aviso && <span className={estilo.situacao}>{aviso}</span>}
+              {/* Em nome de quem está o documento (22/12/2026). Clique troca. */}
+              <button
+                type="button"
+                onClick={(e) => trocarDocumento(e, id, documento)}
+                disabled={salvandoDoc === id}
+                className={`${estilo.documento} ${
+                  documento === true ? estilo.docLoja : documento === false ? estilo.docAntigo : estilo.docSem
+                }`}
+                title="Clique para trocar quando a moto for transferida"
+              >
+                <span className={estilo.docRotulo}>Documento</span>
+                <span className={estilo.docValor}>
+                  {salvandoDoc === id
+                    ? "Salvando..."
+                    : documento === true
+                      ? "Nome da loja"
+                      : documento === false
+                        ? "Antigo proprietário"
+                        : "Não marcado"}
+                </span>
+              </button>
+
               {!(fipe > 0) && (
                 <span className={estilo.semFipe} title="Abra a ficha e vincule à FIPE">
                   Sem FIPE

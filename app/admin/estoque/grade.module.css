@@ -152,6 +152,7 @@
 .placa {
   margin-top: 6px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
 }
@@ -165,4 +166,67 @@
   font-weight: 600;
   letter-spacing: 0.06em;
   font-variant-numeric: tabular-nums;
+}
+
+/* Cartão do documento sobre a foto (22/12/2026, migração 0051).
+   Clique troca entre loja e antigo proprietário. */
+.documento {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(10, 10, 12, 0.82);
+  backdrop-filter: blur(4px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  cursor: pointer;
+  text-align: left;
+  transition: transform 150ms ease, border-color 150ms ease;
+}
+
+.documento:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.documento:disabled {
+  cursor: wait;
+}
+
+.docRotulo {
+  color: #a1a1aa !important;
+  font-size: 9.5px !important;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.docValor {
+  font-size: 12px !important;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.docLoja {
+  border-color: rgba(52, 211, 153, 0.6);
+}
+
+.docLoja .docValor {
+  color: #34d399 !important;
+}
+
+.docAntigo {
+  border-color: rgba(217, 181, 111, 0.7);
+}
+
+.docAntigo .docValor {
+  color: var(--orca-ouro, #d9b56f) !important;
+}
+
+.docSem .docValor {
+  color: #d4d4d8 !important;
 }

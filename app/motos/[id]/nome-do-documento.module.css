@@ -1,0 +1,57 @@
+/* Cores com !important: o tema antigo do painel pinta span/p/button com !important. */
+
+.caixa {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.titulo {
+  margin-bottom: 10px;
+  color: #a1a1aa !important;
+  font-size: 12px;
+}
+
+.opcoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.opcao {
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: transparent;
+  color: #d4d4d8 !important;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.opcao:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.opcao:disabled {
+  cursor: wait;
+}
+
+.loja {
+  border-color: #34d399;
+  background: rgba(52, 211, 153, 0.12);
+  color: #34d399 !important;
+}
+
+.antigo {
+  border-color: var(--orca-ouro, #d9b56f);
+  background: rgba(217, 181, 111, 0.12);
+  color: var(--orca-ouro, #d9b56f) !important;
+}
+
+.aviso {
+  margin-top: 8px;
+  color: #71717a !important;
+  font-size: 12px;
+}

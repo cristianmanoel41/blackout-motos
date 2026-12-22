@@ -55,6 +55,7 @@ type Moto = {
   ano_modelo?: number | string | null;
   cor?: string | null;
   placa?: string | null;
+  documento_na_loja?: boolean | null;
   quilometragem?: number | string | null;
   cilindrada?: number | string | null;
   preco_anunciado?: number | string | null;
@@ -757,6 +758,23 @@ export default function EstoquePage() {
 
     setMotos((data || []) as unknown as Moto[]);
     setCarregando(false);
+
+    /* Em nome de quem está o documento (migração 0051). Consulta à
+       parte: se a coluna ainda não existir, o estoque carrega igual. */
+    const { data: docs, error: erroDocs } = await supabase
+      .from("motorcycles")
+      .select("id,documento_na_loja");
+
+    if (!erroDocs && docs) {
+      const porId = new Map(
+        (docs as { id: string | number; documento_na_loja: boolean | null }[]).map(
+          (d) => [String(d.id), d.documento_na_loja]
+        )
+      );
+      setMotos((atuais) =>
+        atuais.map((m) => ({ ...m, documento_na_loja: porId.get(String(m.id)) ?? null }))
+      );
+    }
   }
 
   useEffect(() => {
@@ -1612,6 +1630,14 @@ export default function EstoquePage() {
                                     titulo="Copiar placa (pra simulação)"
                                   />
                                 )}
+                                {moto.documento_na_loja === false && (
+                                  <span
+                                    className={visual.txtOuro}
+                                    title="Documento ainda no nome do antigo proprietário"
+                                  >
+                                    · antigo dono
+                                  </span>
+                                )}
                               </span>
                             </td>
 
@@ -1737,6 +1763,14 @@ export default function EstoquePage() {
                               valor={moto.placa}
                               titulo="Copiar placa (pra simulação)"
                             />
+                          )}
+                          {moto.documento_na_loja === false && (
+                            <span
+                              className={visual.txtOuro}
+                              title="Documento ainda no nome do antigo proprietário"
+                            >
+                              · antigo dono
+                            </span>
                           )}
                         </span>
 
