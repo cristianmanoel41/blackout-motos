@@ -22,6 +22,7 @@ import {
 import { formatarMoeda } from "@/lib/formatadores/moeda";
 import GraficoVisitas from "@/components/GraficoVisitas";
 import ProcuraSemanal from "./ProcuraSemanal";
+import DiaADia from "./DiaADia";
 import Dobravel from "@/components/Dobravel";
 import styles from "@/app/dashboard/dashboard.module.css";
 
@@ -509,6 +510,10 @@ export default async function AcessosDoSite() {
               dados={dados.mes}
             />
           </div>
+
+          {!dados.vazio && dados.diario.length > 0 && (
+            <DiaADia dias={dados.diario} />
+          )}
 
           {!dados.vazio && dados.semanas.length > 0 && (
             <ProcuraSemanal semanas={dados.semanas} rumo={dados.rumoSemanal} />

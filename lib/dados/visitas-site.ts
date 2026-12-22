@@ -159,6 +159,9 @@ export type Visitas = {
   vendas: VendasPorOrigem;
   dias: Dia[];
   semanas: Semana[];
+  /* Os últimos 90 dias, um por linha, do mais velho para o mais
+     novo (quadro "Dia a dia", pedido de 22/12/2026). */
+  diario: Dia[];
   rumoSemanal: RumoSemanal;
   horas: Hora[];
   comparacao: Comparacao;
@@ -243,6 +246,7 @@ const VAZIO: Visitas = {
   vendas: { instalado: false, lista: [] },
   dias: [],
   semanas: [],
+  diario: [],
   rumoSemanal: SEM_RUMO_SEMANAL,
   horas: [],
   comparacao: SEM_RUMO,
@@ -647,20 +651,23 @@ export async function visitasDoSite(): Promise<Visitas> {
     whatsapp: inteiro(linha.whatsapp),
   }));
 
-  const listaSemanas = somarSemanas(
-    ((dozeSemanas.data || []) as Record<string, unknown>[]).map((linha) => ({
-      dia: String(linha.dia || ""),
-      rotulo: "",
-      visitas: inteiro(linha.pessoas ?? linha.visitas),
-      telas: inteiro(linha.telas ?? linha.visitas),
-      whatsapp: inteiro(linha.whatsapp),
-    }))
-  );
+  const noventaDias: Dia[] = (
+    (dozeSemanas.data || []) as Record<string, unknown>[]
+  ).map((linha) => ({
+    dia: String(linha.dia || "").slice(0, 10),
+    rotulo: diaCurto(String(linha.dia || "")),
+    visitas: inteiro(linha.pessoas ?? linha.visitas),
+    telas: inteiro(linha.telas ?? linha.visitas),
+    whatsapp: inteiro(linha.whatsapp),
+  }));
+
+  const listaSemanas = somarSemanas(noventaDias);
 
   return {
     instalado: true,
     precisaMigrar,
     semanas: listaSemanas,
+    diario: noventaDias,
     rumoSemanal: rumoDasSemanas(listaSemanas),
     vazio: doMes.telas === 0 && doMes.whatsapp === 0,
     hoje: resumo(hoje.data),

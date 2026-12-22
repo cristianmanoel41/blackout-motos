@@ -1,0 +1,128 @@
+/* Quadro "Dia a dia" do /acessos. Cores com !important porque o
+   tema antigo do painel pinta span com !important. */
+
+.tabela {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.linha {
+  display: grid;
+  grid-template-columns: 82px minmax(40px, 1fr) 64px 56px 72px 74px;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.linha:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.fimDeSemana {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px 8px 0 0;
+}
+
+.cabecalho,
+.cabecalho:hover {
+  background: none;
+}
+
+.cabecalho span {
+  color: #71717a !important;
+  font-size: 10.5px !important;
+  font-weight: 800 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.data {
+  color: #e4e4e7 !important;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.barra {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+}
+
+.cabecalho .barra {
+  background: none;
+}
+
+.preenchido {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--orca-ouro, #d9b56f);
+}
+
+.pessoas {
+  text-align: right;
+  color: var(--orca-ouro, #d9b56f) !important;
+  font-weight: 800;
+}
+
+.telas {
+  text-align: right;
+  color: #a1a1aa !important;
+}
+
+.whats {
+  text-align: right;
+  color: #34d399 !important;
+  font-weight: 700;
+}
+
+.neutro,
+.subiu,
+.caiu {
+  text-align: right;
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.neutro {
+  color: #71717a !important;
+}
+
+.subiu {
+  color: #34d399 !important;
+}
+
+.caiu {
+  color: #f87171 !important;
+}
+
+.mais {
+  margin-top: 10px;
+}
+
+.mais summary {
+  cursor: pointer;
+  padding: 8px 10px;
+  color: var(--orca-ouro, #d9b56f);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+@media (max-width: 640px) {
+  .linha {
+    grid-template-columns: 66px minmax(24px, 1fr) 46px 60px 48px;
+    gap: 6px;
+    padding: 7px 4px;
+    font-size: 12px;
+  }
+
+  .telas {
+    display: none;
+  }
+}
