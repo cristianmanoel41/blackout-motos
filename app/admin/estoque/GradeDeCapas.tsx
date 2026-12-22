@@ -72,7 +72,14 @@ function linhaDeCima(moto: MotoDaGrade) {
   return partes.filter(Boolean).join(" · ") || "Seminova";
 }
 
-export default function GradeDeCapas({ motos }: { motos: MotoDaGrade[] }) {
+export default function GradeDeCapas({
+  motos,
+  aoMudarDocumento,
+}: {
+  motos: MotoDaGrade[];
+  /* Avisa o Estoque, para o filtro "Documento" acompanhar sem recarregar. */
+  aoMudarDocumento?: (id: string, naLoja: boolean) => void;
+}) {
   const [capas, setCapas] = useState<Record<string, string>>({});
   const [carregando, setCarregando] = useState(true);
   /* Documento trocado aqui na grade, antes de o Estoque recarregar. */
@@ -104,6 +111,7 @@ export default function GradeDeCapas({ motos }: { motos: MotoDaGrade[] }) {
       return;
     }
     setDocumentos((d) => ({ ...d, [id]: novo }));
+    aoMudarDocumento?.(id, novo);
   }
   const chave = motos.map((m) => String(m.id)).join(",");
 

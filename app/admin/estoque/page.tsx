@@ -29,6 +29,7 @@ import {
   SlidersHorizontal,
   Star,
   Tag,
+  FileText,
   Warehouse,
   Wrench,
   X,
@@ -540,6 +541,8 @@ export default function EstoquePage() {
   const [ordem, setOrdem] = useState("entrada-recente");
   const [cilindradaSelecionada, setCilindradaSelecionada] =
     useState("todas");
+  /* Em nome de quem está o documento (22/12/2026, migração 0051). */
+  const [documento, setDocumento] = useState("todos");
   const [pagina, setPagina] = useState(1);
   /* Capas (grade com foto, estilo Epic) ou lista. A escolha fica
      guardada neste navegador. */
@@ -1074,7 +1077,14 @@ export default function EstoquePage() {
             Math.round(cilindradaMoto) ===
               Number(cilindradaSelecionada));
 
-      return passouCilindrada;
+      const passouDocumento =
+        documento === "todos" ||
+        (documento === "loja" && moto.documento_na_loja === true) ||
+        (documento === "antigo" && moto.documento_na_loja === false) ||
+        (documento === "sem-marcar" &&
+          (moto.documento_na_loja === null || moto.documento_na_loja === undefined));
+
+      return passouCilindrada && passouDocumento;
     });
 
     /*
@@ -1093,7 +1103,22 @@ export default function EstoquePage() {
         ? emDias(b) - emDias(a)
         : emDias(a) - emDias(b)
     );
-  }, [motosBaseFiltradas, cilindradaSelecionada, ordem]);
+  }, [motosBaseFiltradas, cilindradaSelecionada, documento, ordem]);
+
+  /* Quantas motos do pátio estão no nome da loja (22/12/2026).
+     Conta só o que ainda está na loja: vendida e arquivada ficam fora. */
+  const documentos = useMemo(() => {
+    const conta = { loja: 0, antigo: 0, semMarcar: 0, total: 0 };
+    motos.forEach((moto) => {
+      const situacao = normalizarTexto(moto.status);
+      if (situacao !== "disponivel" && situacao !== "reservada" && situacao !== "manutencao") return;
+      conta.total += 1;
+      if (moto.documento_na_loja === true) conta.loja += 1;
+      else if (moto.documento_na_loja === false) conta.antigo += 1;
+      else conta.semMarcar += 1;
+    });
+    return conta;
+  }, [motos]);
 
   const totalPaginas = Math.max(
     1,
@@ -1102,7 +1127,7 @@ export default function EstoquePage() {
 
   useEffect(() => {
     setPagina(1);
-  }, [busca, status, marca, ano, cilindradaSelecionada, ordem]);
+  }, [busca, status, marca, ano, cilindradaSelecionada, documento, ordem]);
 
   useEffect(() => {
     if (pagina > totalPaginas) setPagina(totalPaginas);
@@ -1120,7 +1145,8 @@ export default function EstoquePage() {
     status !== "disponivel" ||
     marca !== "todas" ||
     ano !== "todos" ||
-    cilindradaSelecionada !== "todas";
+    cilindradaSelecionada !== "todas" ||
+    documento !== "todos";
 
   function limparFiltros() {
     setBusca("");
@@ -1128,6 +1154,7 @@ export default function EstoquePage() {
     setMarca("todas");
     setAno("todos");
     setCilindradaSelecionada("todas");
+    setDocumento("todos");
     setOrdem("entrada-recente");
     setPagina(1);
   }
@@ -1340,6 +1367,46 @@ export default function EstoquePage() {
 
         <FaltaFipe motos={motos} className={`${visual.bloco} mb-4`} />
 
+        {/* DOCUMENTO: quantas estão no nome da loja; clicar filtra a lista */}
+
+        <section className={`${visual.bloco} mb-4`}>
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <h2 className={visual.blocoTitulo}>Documento das motos</h2>
+              <p className={`${visual.txtSuave} mt-1`}>
+                {documentos.total === 0
+                  ? "Nenhuma moto no pátio."
+                  : `${documentos.loja} de ${documentos.total} motos do pátio estão no nome da loja${
+                      documentos.total > 0
+                        ? ` (${Math.round((documentos.loja / documentos.total) * 100)}%)`
+                        : ""
+                    }. Clique para mostrar só aquelas motos.`}
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-3 flex flex-wrap gap-2">
+            {[
+              { chave: "loja", nome: "No nome da loja", quantidade: documentos.loja },
+              { chave: "antigo", nome: "No nome do antigo dono", quantidade: documentos.antigo },
+              { chave: "sem-marcar", nome: "Não marcado", quantidade: documentos.semMarcar },
+            ].map((item) => (
+              <button
+                key={item.chave}
+                type="button"
+                onClick={() =>
+                  setDocumento((atual) => (atual === item.chave ? "todos" : item.chave))
+                }
+                aria-pressed={documento === item.chave}
+                className={`${visual.chip} ${documento === item.chave ? visual.chipAtivo : ""}`}
+              >
+                {item.nome}
+                <span className={visual.chipNumero}>{item.quantidade}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+
         {/* CILINDRADA: clicar filtra a lista */}
 
         <section className={`${visual.bloco} mb-4`}>
@@ -1451,6 +1518,18 @@ export default function EstoquePage() {
               ],
             },
             {
+              rotulo: "Documento",
+              icone: <FileText size={17} aria-hidden="true" />,
+              valor: documento,
+              mudar: setDocumento,
+              opcoes: [
+                ["todos", "Documento: todos"],
+                ["loja", "No nome da loja"],
+                ["antigo", "No nome do antigo dono"],
+                ["sem-marcar", "Documento não marcado"],
+              ],
+            },
+            {
               rotulo: "Ordem",
               icone: <ArrowUpDown size={17} aria-hidden="true" />,
               valor: ordem,
@@ -1511,7 +1590,16 @@ export default function EstoquePage() {
               Nenhuma moto encontrada. Tente limpar ou alterar os filtros.
             </p>
           ) : modo === "capas" ? (
-            <GradeDeCapas motos={motosDaPagina} />
+            <GradeDeCapas
+              motos={motosDaPagina}
+              aoMudarDocumento={(id, naLoja) =>
+                setMotos((atuais) =>
+                  atuais.map((m) =>
+                    String(m.id) === id ? { ...m, documento_na_loja: naLoja } : m
+                  )
+                )
+              }
+            />
           ) : (
             <>
               {/* COMPUTADOR: tabela */}
