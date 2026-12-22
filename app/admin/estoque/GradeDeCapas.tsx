@@ -21,6 +21,7 @@ import { ImageOff } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import imagemDaLoja from "@/lib/imagem-loader";
 import { formatarMoeda } from "@/lib/formatadores/moeda";
+import CopiarValor from "@/components/CopiarValor";
 import estilo from "./grade.module.css";
 
 const supabase = createClient();
@@ -28,6 +29,7 @@ const supabase = createClient();
 export type MotoDaGrade = {
   id: string | number;
   codigo?: string | null;
+  placa?: string | null;
   marca?: string | null;
   modelo?: string | null;
   versao?: string | null;
@@ -155,6 +157,12 @@ export default function GradeDeCapas({ motos }: { motos: MotoDaGrade[] }) {
 
             <p className={estilo.tipo}>{linhaDeCima(moto)}</p>
             <p className={estilo.nome}>{nome}</p>
+
+            {/* Placa com botão de copiar, pra colar na simulação do banco (pedido de 22/12/2026). */}
+            <p className={estilo.placa}>
+              <span className={estilo.placaTexto}>{moto.placa || "Sem placa"}</span>
+              {moto.placa && <CopiarValor valor={moto.placa} titulo="Copiar placa (pra simulação)" />}
+            </p>
 
             <p className={estilo.precos}>
               {abaixo > 0 && (

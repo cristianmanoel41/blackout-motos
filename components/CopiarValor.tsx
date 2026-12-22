@@ -14,11 +14,22 @@ export default function CopiarValor({ valor, titulo }: { valor: string; titulo?:
   async function copiar(evento: React.MouseEvent) {
     /* A linha da tabela (Estoque) abre a ficha da moto ao clicar - sem isso, copiar também navegava. */
     evento.stopPropagation();
+    /* Na grade de capas o botão fica dentro de um link: sem isso, copiar abria a ficha. */
+    evento.preventDefault();
 
     try {
       await navigator.clipboard.writeText(valor);
     } catch {
-      return;
+      /* Fora de https (ex.: teste pelo Tailscale) o navegador bloqueia o clipboard: cópia pelo jeito antigo. */
+      const campo = document.createElement("textarea");
+      campo.value = valor;
+      campo.style.position = "fixed";
+      campo.style.opacity = "0";
+      document.body.appendChild(campo);
+      campo.select();
+      const deu = document.execCommand("copy");
+      campo.remove();
+      if (!deu) return;
     }
 
     setCopiado(true);
