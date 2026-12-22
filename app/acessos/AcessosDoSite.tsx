@@ -6,15 +6,11 @@ import {
   HandCoins,
   Megaphone,
   MessageCircle,
-  Minus,
   Route,
-  TrendingDown,
-  TrendingUp,
   Users,
 } from "lucide-react";
 import {
   visitasDoSite,
-  type Comparacao,
   type MotoVista,
   type Resumo as ResumoDoPeriodo,
   type Visitas,
@@ -22,7 +18,7 @@ import {
 import { formatarMoeda } from "@/lib/formatadores/moeda";
 import GraficoVisitas from "@/components/GraficoVisitas";
 import ProcuraSemanal from "./ProcuraSemanal";
-import DiaADia from "./DiaADia";
+import DiaADia, { Diferenca, SEMANA_LONGA, diaDaSemana, hojeEOntem } from "./DiaADia";
 import Dobravel from "@/components/Dobravel";
 import styles from "@/app/dashboard/dashboard.module.css";
 
@@ -54,122 +50,26 @@ export function numero(valor: number) {
 }
 
 /*
- * O resumo que se lê sem parar para pensar.
+ * O aviso da moto mais vista sem ninguém chamar.
  *
- * Todo o resto do bloco é número em cartão, e número em cartão
- * exige que alguém leia o rótulo, ache o valor e faça a conta
- * na cabeça. Esta faixa faz isso por quem olha: uma frase em
- * português com o dia de hoje, e ao lado o rumo da semana.
- *
- * É o primeiro lugar onde o olho cai, e na maioria dos dias vai
- * ser o único que a loja precisa ler.
+ * Antes vinha dentro de uma frase de resumo que repetia os
+ * números de hoje; a frase saiu (22/12/2026) e só o aviso ficou,
+ * porque é a única linha da tela que pede uma atitude.
  */
-function Resumo({
-  hoje,
-  comparacao,
-  atencao,
-}: {
-  hoje: ResumoDoPeriodo;
-  comparacao: Comparacao;
-  atencao: MotoVista | null;
-}) {
-  /*
-   * A cor vem de CLASSE, nunca de estilo em linha.
-   *
-   * O AppShell pinta de preto, com !important, todo <span> do
-   * sistema - e dentro destes cartões escuros preto é
-   * invisível. Estilo em linha não vence !important de folha
-   * de estilo; classe que o tema conheça, vence.
-   */
-  const RUMO = {
-    subindo: {
-      Icone: TrendingUp,
-      cor: "text-emerald-400",
-      texto: `${Math.abs(comparacao.variacao)}% a mais que na semana passada`,
-    },
-    caindo: {
-      Icone: TrendingDown,
-      cor: "text-red-400",
-      texto: `${Math.abs(comparacao.variacao)}% a menos que na semana passada`,
-    },
-    parado: {
-      Icone: Minus,
-      cor: "text-black/45",
-      texto: "no mesmo ritmo da semana passada",
-    },
-    cedo: {
-      Icone: Minus,
-      cor: "text-black/45",
-      texto: "ainda sem semana anterior para comparar",
-    },
-  }[comparacao.rumo];
-
+function Atencao({ moto }: { moto: MotoVista }) {
   return (
-    <div className={`${styles.goldPanel} rounded-2xl p-5`}>
-      <p className="text-[15px] font-bold leading-7 text-black/75 sm:text-base">
-        {hoje.visitas === 0 ? (
-          <>Ninguém entrou no site ainda hoje.</>
-        ) : (
-          <>
-            Hoje{" "}
-            <strong className="text-black">
-              {numero(hoje.visitas)}{" "}
-              {hoje.visitas === 1 ? "pessoa" : "pessoas"}
-            </strong>{" "}
-            {hoje.visitas === 1 ? "entrou" : "entraram"} no
-            site,{" "}
-            <strong className="text-black">
-              {numero(hoje.fichas)}
-            </strong>{" "}
-            {hoje.fichas === 1
-              ? "abriu ficha de moto"
-              : "abriram ficha de moto"}{" "}
-            e{" "}
-            <strong className="text-black">
-              {numero(hoje.whatsapp)}
-            </strong>{" "}
-            {hoje.whatsapp === 1 ? "chamou" : "chamaram"} no
-            WhatsApp.
-          </>
-        )}
+    <div className={`${styles.goldPanel} rounded-2xl p-4`}>
+      <p className="text-[13px] font-bold leading-6 text-black/55">
+        {/* text-[#a97800] é o dourado que o tema do painel
+            reconhece e repinta; cor em linha sumiria. */}
+        <span className="text-[#a97800]">Vale olhar:</span>{" "}
+        <strong className="text-black">{moto.nome}</strong> foi a moto
+        mais vista do mês — {moto.visitas} pessoas abriram a ficha e{" "}
+        <strong className="text-black">nenhuma chamou</strong>
+        {moto.diasNoPatio !== null &&
+          `, e ela está há ${moto.diasNoPatio} dias no pátio`}
+        . Costuma ser preço, ou foto que promete menos do que a moto é.
       </p>
-
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <span
-          className={`flex items-center gap-1.5 text-[13px] font-black ${RUMO.cor}`}
-        >
-          <RUMO.Icone size={15} />
-          {RUMO.texto}
-        </span>
-
-        <span className="text-[13px] font-bold text-black/45">
-          A semana está em{" "}
-          <strong className="text-black/70">
-            {comparacao.porDia.toLocaleString("pt-BR")} pessoas
-            por dia
-          </strong>
-        </span>
-      </div>
-
-      {atencao && (
-        <p className="mt-4 border-t border-white/10 pt-3 text-[13px] font-bold leading-6 text-black/55">
-          {/* text-[#a97800] é o dourado que o tema do painel
-              reconhece e repinta; cor em linha sumiria. */}
-          <span className="text-[#a97800]">Vale olhar:</span>{" "}
-          <strong className="text-black">
-            {atencao.nome}
-          </strong>{" "}
-          foi a moto mais vista do mês —{" "}
-          {atencao.visitas} pessoas abriram a ficha e{" "}
-          <strong className="text-black">
-            nenhuma chamou
-          </strong>
-          {atencao.diasNoPatio !== null &&
-            `, e ela está há ${atencao.diasNoPatio} dias no pátio`}
-          . Costuma ser preço, ou foto que promete menos do que
-          a moto é.
-        </p>
-      )}
     </div>
   );
 }
@@ -230,10 +130,13 @@ function Periodo({
   titulo,
   quando,
   dados,
+  comparacao,
 }: {
   titulo: string;
   quando: string;
-  dados: ResumoDoPeriodo;
+  /* Ontem vem da conta por dia, que não separa ficha de moto. */
+  dados: Omit<ResumoDoPeriodo, "fichas"> & { fichas?: number };
+  comparacao?: React.ReactNode;
 }) {
   return (
     <div className={styles.miniCard}>
@@ -261,10 +164,12 @@ function Periodo({
       <div className="mt-4 space-y-1.5 border-t border-white/10 pt-3">
         <Detalhe rotulo="Telas abertas" valor={dados.telas} />
 
-        <Detalhe
-          rotulo="Fichas de moto"
-          valor={dados.fichas}
-        />
+        {dados.fichas !== undefined && (
+          <Detalhe
+            rotulo="Fichas de moto"
+            valor={dados.fichas}
+          />
+        )}
 
         <Detalhe
           rotulo="Chamaram no WhatsApp"
@@ -272,6 +177,8 @@ function Periodo({
           verde
         />
       </div>
+
+      {comparacao && <div className="mt-3">{comparacao}</div>}
     </div>
   );
 }
@@ -410,6 +317,7 @@ export function Linha({
 
 export default async function AcessosDoSite() {
   const dados = await visitasDoSite();
+  const dias = hojeEOntem(dados.diario);
 
   const maisVista = dados.motos[0]?.visitas || 1;
   const maiorOrigem = dados.origens[0]?.chegadas || 1;
@@ -483,20 +391,44 @@ export default async function AcessosDoSite() {
         </p>
       ) : (
         <div className="space-y-5">
-          {!dados.vazio && (
-            <Resumo
-              hoje={dados.hoje}
-              comparacao={dados.comparacao}
-              atencao={dados.atencao}
-            />
-          )}
+          {/* 22/12/2026: a frase de resumo, o gráfico "Pessoas por dia" e
+              os cartões do Dia a dia repetiam os mesmos números. Ficou um
+              número em um lugar só: hoje/ontem/7/30 aqui em cima, a lista
+              por dia embaixo, e o rumo da semana no Procura semana a semana. */}
+          {!dados.vazio && dados.atencao && <Atencao moto={dados.atencao} />}
 
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <Periodo
               titulo="Hoje"
-              quando="desde a meia-noite"
+              quando="até agora"
               dados={dados.hoje}
+              comparacao={
+                dias.ontem && (
+                  <Diferenca
+                    atual={dados.hoje.visitas}
+                    antes={dias.ontem.visitas}
+                    texto="que ontem inteiro"
+                  />
+                )
+              }
             />
+
+            {dias.ontem && (
+              <Periodo
+                titulo="Ontem"
+                quando="dia fechado"
+                dados={dias.ontem}
+                comparacao={
+                  dias.ontemSemanaPassada && (
+                    <Diferenca
+                      atual={dias.ontem.visitas}
+                      antes={dias.ontemSemanaPassada.visitas}
+                      texto={`que ${diaDaSemana(dias.ontem.dia) === 6 || diaDaSemana(dias.ontem.dia) === 0 ? "o" : "a"} ${SEMANA_LONGA[diaDaSemana(dias.ontem.dia)]} passad${diaDaSemana(dias.ontem.dia) === 6 || diaDaSemana(dias.ontem.dia) === 0 ? "o" : "a"}`}
+                    />
+                  )
+                }
+              />
+            )}
 
             <Periodo
               titulo="7 dias"
@@ -717,23 +649,6 @@ export default async function AcessosDoSite() {
                   )}
                 </Dobravel>
               </div>
-
-              {/*
-                * Os dois gráficos nascem fechados.
-                *
-                * São eles que faziam a tela ficar comprida, e
-                * a pergunta do dia a dia - quanta gente entrou,
-                * qual moto foi vista - já está respondida acima
-                * deles. Quem quiser a forma da semana abre, e
-                * fica aberto para a próxima vez.
-                */}
-              <Dobravel
-                nome="grafico-dias"
-                titulo="Pessoas por dia"
-                detalhe="— 30 dias"
-              >
-                <GraficoVisitas dados={dados.dias} cabem={8} />
-              </Dobravel>
 
               <Dobravel
                 nome="grafico-horas"

@@ -12,18 +12,17 @@ import estilo from "./diaadia.module.css";
  * Os acessos já ficam gravados um por um (visitas_site); aqui só
  * se mostra a conta por dia, que o banco guarda para sempre.
  *
- * Em cima: hoje (até agora) contra ontem, e ontem contra o mesmo
- * dia da semana passada - segunda com segunda, porque domingo e
- * segunda nunca têm o mesmo movimento. Embaixo, a lista dos dias,
- * do mais novo para o mais velho.
+ * Os cartões de hoje e ontem ficam no topo do /acessos (junto de
+ * 7 e 30 dias, para não repetir número); aqui fica só a lista dos
+ * dias, do mais novo para o mais velho.
  *
  * Cores sempre por classe (o tema pinta span com !important).
  */
 
 const SEMANA = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
-const SEMANA_LONGA = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+export const SEMANA_LONGA = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
 
-function diaDaSemana(dia: string) {
+export function diaDaSemana(dia: string) {
   /* "aaaa-mm-dd" lido em UTC para o dia não escorregar pelo fuso. */
   return new Date(`${dia}T12:00:00Z`).getUTCDay();
 }
@@ -37,7 +36,7 @@ function variacao(atual: number, antes: number) {
   return Math.round(((atual - antes) / antes) * 100);
 }
 
-function Diferenca({ atual, antes, texto }: { atual: number; antes: number; texto: string }) {
+export function Diferenca({ atual, antes, texto }: { atual: number; antes: number; texto: string }) {
   const v = variacao(atual, antes);
   if (v === null) {
     return <span className="text-[12px] font-bold text-black/45">sem dado {texto}</span>;
@@ -50,44 +49,6 @@ function Diferenca({ atual, antes, texto }: { atual: number; antes: number; text
       {v > 0 ? "+" : ""}
       {v}% {texto} ({numero(antes)})
     </span>
-  );
-}
-
-function Cartao({
-  titulo,
-  dia,
-  comparar,
-  textoComparar,
-  aviso,
-}: {
-  titulo: string;
-  dia: Dia;
-  comparar: Dia | null;
-  textoComparar: string;
-  aviso?: string;
-}) {
-  return (
-    <div className={`${styles.miniCard} rounded-xl p-4`}>
-      <p className="text-[10px] font-black uppercase tracking-wider text-black/40">
-        {titulo} · {SEMANA[diaDaSemana(dia.dia)]} {dia.rotulo}
-      </p>
-      <p className="mt-1 text-2xl font-black leading-none text-black">
-        {numero(dia.visitas)}{" "}
-        <span className="text-sm font-bold text-black/45">
-          {dia.visitas === 1 ? "pessoa" : "pessoas"}
-        </span>
-      </p>
-      <p className="mt-1 text-[12px] font-bold text-black/45">
-        {numero(dia.telas)} telas abertas ·{" "}
-        <span className="text-emerald-400">{numero(dia.whatsapp)} no WhatsApp</span>
-      </p>
-      {comparar && (
-        <div className="mt-2">
-          <Diferenca atual={dia.visitas} antes={comparar.visitas} texto={textoComparar} />
-        </div>
-      )}
-      {aviso && <p className="mt-2 text-[11px] font-bold text-black/40">{aviso}</p>}
-    </div>
   );
 }
 
@@ -131,17 +92,26 @@ function Cabecalho() {
   );
 }
 
-export default function DiaADia({ dias }: { dias: Dia[] }) {
-  /* Os dias antes da medição começar vêm zerados: cortar o começo vazio. */
+/* Os dias antes da medição começar vêm zerados: cortar o começo vazio. */
+function soMedidos(dias: Dia[]) {
   const primeiro = dias.findIndex((d) => d.telas > 0 || d.visitas > 0 || d.whatsapp > 0);
-  const medidos = primeiro === -1 ? [] : dias.slice(primeiro);
-  if (medidos.length === 0) return null;
+  return primeiro === -1 ? [] : dias.slice(primeiro);
+}
 
+/* Hoje, ontem e o mesmo dia da semana passada, para os cartões do topo do /acessos. */
+export function hojeEOntem(dias: Dia[]) {
+  const medidos = soMedidos(dias);
   const n = medidos.length;
-  const hoje = medidos[n - 1];
-  const ontem = n >= 2 ? medidos[n - 2] : null;
-  const antesDeOntem = n >= 3 ? medidos[n - 3] : null;
-  const ontemSemanaPassada = n >= 9 ? medidos[n - 9] : null;
+  return {
+    hoje: n >= 1 ? medidos[n - 1] : null,
+    ontem: n >= 2 ? medidos[n - 2] : null,
+    ontemSemanaPassada: n >= 9 ? medidos[n - 9] : null,
+  };
+}
+
+export default function DiaADia({ dias }: { dias: Dia[] }) {
+  const medidos = soMedidos(dias);
+  if (medidos.length === 0) return null;
 
   const ultimos30 = medidos.slice(-30);
   const melhor = ultimos30.reduce((a, b) => (b.visitas > a.visitas ? b : a), ultimos30[0]);
@@ -164,48 +134,17 @@ export default function DiaADia({ dias }: { dias: Dia[] }) {
           Dia a dia
         </h3>
         <p className="mt-1 text-xs font-bold text-black/45">
-          Quantas pessoas entraram no site em cada dia. Fica tudo guardado: amanhã o dia de hoje aparece aqui como &quot;ontem&quot;, e assim por diante.
+          Quantas pessoas entraram no site em cada dia, do mais novo para o mais velho. Fica tudo guardado.
         </p>
       </div>
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-3">
-        <Cartao
-          titulo="Hoje"
-          dia={hoje}
-          comparar={ontem}
-          textoComparar="que ontem inteiro"
-          aviso="O dia ainda não acabou: o número sobe até a meia-noite."
-        />
-        {ontem && (
-          <Cartao
-            titulo="Ontem"
-            dia={ontem}
-            comparar={ontemSemanaPassada}
-            textoComparar={`que a ${SEMANA_LONGA[diaDaSemana(ontem.dia)]} passada`}
-          />
-        )}
-        <div className={`${styles.miniCard} rounded-xl p-4`}>
-          <p className="text-[10px] font-black uppercase tracking-wider text-black/40">
-            Melhor dia dos últimos 30
-          </p>
-          <p className="mt-1 text-2xl font-black leading-none text-black">
-            {numero(melhor.visitas)}{" "}
-            <span className="text-sm font-bold text-black/45">pessoas</span>
-          </p>
-          <p className="mt-1 text-[12px] font-bold text-black/45">
-            {SEMANA_LONGA[diaDaSemana(melhor.dia)]}, {melhor.rotulo}
-          </p>
-          <p className="mt-2 text-[12px] font-bold text-black/55">
-            Média por dia: <span className="text-black">{numero(media30)} pessoas</span>
-          </p>
-        </div>
-      </div>
-
-      {antesDeOntem === null && (
-        <p className="mt-3 text-[12px] font-bold text-black/40">
-          Poucos dias medidos ainda; a comparação melhora com o tempo.
-        </p>
-      )}
+      <p className="mt-3 text-[12px] font-bold text-black/55">
+        Melhor dia dos últimos 30:{" "}
+        <span className="text-black">
+          {SEMANA_LONGA[diaDaSemana(melhor.dia)]}, {melhor.rotulo} ({numero(melhor.visitas)} pessoas)
+        </span>
+        {" · "}Média por dia: <span className="text-black">{numero(media30)} pessoas</span>
+      </p>
 
       <div className={estilo.tabela}>
         <Cabecalho />
