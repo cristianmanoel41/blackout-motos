@@ -41,6 +41,7 @@ import CopiarValor from "@/components/CopiarValor";
 import ListaDoEstoqueNaTela from "@/components/ListaDoEstoqueNaTela";
 import FaltamFotos from "./FaltamFotos";
 import FaltaFipe from "./FaltaFipe";
+import IpvaDoAno from "./IpvaDoAno";
 import GradeDeCapas from "./GradeDeCapas";
 
 const supabase = createClient();
@@ -1366,6 +1367,8 @@ export default function EstoquePage() {
         <FaltamFotos motos={motos} className={`${visual.bloco} mb-4`} />
 
         <FaltaFipe motos={motos} className={`${visual.bloco} mb-4`} />
+
+        <IpvaDoAno motos={motos} className={`${visual.bloco} mb-4`} />
 
         {/* DOCUMENTO: quantas estão no nome da loja; clicar filtra a lista */}
 
